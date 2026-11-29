@@ -67,18 +67,19 @@ class PlayController:
                 self.newtask_appear.clear()
                 continue
 
-            try:
-                for t in task:
+            
+            for t in task:
+                try:
                     if t.param is None:
                         t.action()
                     else:
                         t.action(t.param[0])
-
+                except Exception as e:
+                    player_logger.error(str(e))
+                finally:
                     t.end.set()
-            except Exception as e:
-                player_logger.error(str(e))
-            finally:
-                self.taskque.task_done()
+
+            self.taskque.task_done()
 
         if sys.platform == "win32":
             ctypes.windll.ole32.CoUninitialize()
@@ -95,10 +96,13 @@ class PlayController:
     def clear_queue(self):
         while True:
             try:
-                self.taskque.get_nowait()
+                t = self.taskque.get_nowait()
+                t[-1].end.set()
                 self.taskque.task_done()
             except queue.Empty:
                 break
+
+        self.taskque.join()
 
 
 playcontroller = PlayController()
