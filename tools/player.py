@@ -35,14 +35,13 @@ class AudioPlayer:
         device: int,
         sample_rate: int = 44100,
         channels: int = 2,
-        frame: int = 4096,
         max_sec: int = 600
     ):
 
         self.device = device
         self.sample_rate = sample_rate
         self.channels = channels
-        self.frame = frame
+        self.set_frame()
 
         self.decoder = AudioDecoder(
             sample_rate,
@@ -80,10 +79,16 @@ class AudioPlayer:
         self.mode = 0
 
         self.max_sec = max_sec
-        self.max_len = self.max_sec * self.sample_rate / self.frame
+        self.set_max_len()
 
     def reset_queue(self):
         self._audio_queue = None
+
+    def set_frame(self):
+        self.frame = int(self.sample_rate / 100)
+
+    def set_max_len(self):
+        self.max_len = int(self.max_sec * self.sample_rate / self.frame)
 
     # -------------------------
     # Decode
@@ -408,19 +413,21 @@ class AudioPlayer:
         self.device = index
         sec = int(self.get_position())
 
-        self.sample_rate = devices[str(index)]["default_samplerate"]
+        self.sample_rate = int(devices[str(index)]["default_samplerate"])
         self.channels = devices[str(index)]["max_output_channels"]
-        self.max_len = self.max_sec * self.sample_rate / self.frame
+        self.set_frame()
+        self.set_max_len()
+
+        self.stop()
 
         if self.sample_rate != self.decoder.sample_rate or self.channels != self.decoder.channels:
-            self.stop()
             self.decoder = AudioDecoder(
                 sample_rate=self.sample_rate,
                 channels=self.channels
             )
 
-            if playqueue.nowplay is not None:
-                self._play_file(playqueue.nowplay, sec)
+        if playqueue.nowplay is not None:
+            self._play_file(playqueue.nowplay, sec)
 
         return True
 
@@ -488,6 +495,6 @@ class AudioPlayer:
 first_device = sd.query_devices(kind="output")
 player = AudioPlayer(
     device=first_device['index'],
-    sample_rate=first_device['default_samplerate'],
+    sample_rate=int(first_device['default_samplerate']),
     channels=first_device['max_output_channels'],
 )

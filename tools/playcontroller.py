@@ -67,7 +67,6 @@ class PlayController:
                 self.newtask_appear.clear()
                 continue
 
-            
             for t in task:
                 try:
                     if t.param is None:
