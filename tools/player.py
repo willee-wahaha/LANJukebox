@@ -182,6 +182,10 @@ class AudioPlayer:
             else:
                 chunk, end = self._local_callback()
 
+            with self.lock:
+                volume = self.volume
+                self.position += 1
+
             if chunk is None:
                 break
 
@@ -191,10 +195,6 @@ class AudioPlayer:
                 remaining,
                 len(chunk)
             )
-
-            with self.lock:
-                volume = self.volume
-                self.position += 1
 
             outdata[
                 written:written + count
@@ -369,13 +369,24 @@ class AudioPlayer:
         self._play_file(playqueue.nowplay)
 
     def seek(self, sec: int):
-        with self.lock:
-            self.position = int(sec * self.sample_rate / self.frame)
+        newpos = int(sec * self.sample_rate / self.frame)
 
-        if self.mode == 1:
-            self.stop()
-            now = playqueue.nowplay
-            self._play_file(now, sec)
+        if self.mode == 0:
+            with self.lock:
+                self.position = newpos
+        else:
+            l = self._audio_queue.qsize()
+            gap = newpos - self.position
+            if gap >= 0 and gap < l:
+                for _ in range(gap):
+                    self._yt_callback()
+                with self.lock:
+                    self.position += gap
+
+            else:
+                self.stop()
+                now = playqueue.nowplay
+                self._play_file(now, sec)
 
     def get_devices(self) -> dict[str, str | list]:
         get_devices()
