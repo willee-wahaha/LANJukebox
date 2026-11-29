@@ -1,7 +1,10 @@
 import re
 from typing import Any
 
+from flask import abort
+
 from tools.song import Song
+from tools.playcontroller import playcontroller, Task, TaskBusyError
 
 
 def remove_invalid_chars(inp: str) -> str:
@@ -58,3 +61,12 @@ def int_check(
 
     return i
     
+
+def put_tasks(tasks: list[Task]):
+    try:
+        playcontroller.put_task(tasks)
+        tasks[-1].end.wait()
+    except TaskBusyError:
+        abort(503)
+    except:
+        abort(500)

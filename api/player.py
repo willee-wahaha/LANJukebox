@@ -4,7 +4,7 @@ from flask import Blueprint, jsonify, request
 from tools import music, utils
 from tools.player import player, devices
 from tools.playqueue import playqueue
-from tools.playcontroller import playcontroller, Task
+from tools.playcontroller import Task
 
 player_logger = logging.getLogger('player')
 
@@ -20,43 +20,42 @@ def play():
 
     song = utils.song_dict2class(music.songs[data["song_id"]])
 
-    tasks = [
+    utils.put_tasks([
         Task(player.stop),
         Task(playqueue.clear),
         Task(player.play, [song])
-    ]
-    playcontroller.put_task(tasks)
+    ])
 
     return jsonify({"status": "playing"})
 
 
 @player_bp.route("/pause", methods=["POST"])
 def pause():
-    playcontroller.put_task([Task(player.pause)])
+    utils.put_tasks([Task(player.pause)])
     return jsonify({"status": "paused"})
 
 
 @player_bp.route("/resume", methods=["POST"])
 def resume():
-    playcontroller.put_task([Task(player.resume)])
+    utils.put_tasks([Task(player.resume)])
     return jsonify({"status": "playing"})
 
 
 @player_bp.route("/stop", methods=["POST"])
 def stop():
-    playcontroller.put_task([Task(player.stop)])
+    utils.put_tasks([Task(player.stop)])
     return jsonify({"status": "stopped"})
 
 
 @player_bp.route("/next", methods=["POST"])
 def next_song():
-    playcontroller.put_task([Task(player.next)])
+    utils.put_tasks([Task(player.next)])
     return jsonify({"status": "next"})
 
 
 @player_bp.route("/previous", methods=["POST"])
 def previous_song():
-    playcontroller.put_task([Task(player.prev)])
+    utils.put_tasks([Task(player.prev)])
     return jsonify({"status": "previous"})
 
 
@@ -72,7 +71,7 @@ def volume():
     if vol is None:
         return jsonify({ "success": False, "volume": player.get_volume() })
 
-    playcontroller.put_task([Task(player.set_volume, [vol])])
+    utils.put_tasks([Task(player.set_volume, [vol])])
 
     return jsonify({ "success": True, "volume": vol })
 
@@ -90,7 +89,7 @@ def seek():
     if pos is None or pos <= 0 or pos > dur:
         return jsonify({ "success": False, "position": player.get_position(), "duration": dur })
 
-    playcontroller.put_task([Task(player.seek, [pos])])
+    utils.put_tasks([Task(player.seek, [pos])])
 
     return jsonify({ "success": True, "position": player.get_position(), "duration": dur })
 
@@ -110,7 +109,7 @@ def set_device(index):
             "selected_device_name": devices[player.device]["name"]
         })
 
-    playcontroller.put_task([Task(player.set_device, [device_id])])
+    utils.put_tasks([Task(player.set_device, [device_id])])
 
     return jsonify({
         "success": True,
@@ -139,7 +138,7 @@ def set_mode():
             "repeat": playqueue.repeat
         })
 
-    playcontroller.put_task([
+    utils.put_tasks([
         Task(playqueue.set_repeat, [repeat]),
         Task(playqueue.set_shuffle, [shuf])
     ])

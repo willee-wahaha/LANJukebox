@@ -6,7 +6,7 @@ import config
 from tools import music, utils
 from tools.player import player
 from tools.playqueue import playqueue
-from tools.playcontroller import playcontroller, Task
+from tools.playcontroller import playcontroller, Task, TaskBusyError
 
 albums_bp = Blueprint("albums", __name__, url_prefix="/api")
 
@@ -92,14 +92,19 @@ def get_cover(album_id):
 
 @albums_bp.route("/albums/refresh", methods=["POST"])
 def rescan():
+    try:
+        with playcontroller as key:
+            playcontroller.clear_queue()
+            playcontroller.put_task([
+                Task(playqueue.clear),
+                Task(player.stop)
+            ], key=key)
 
-    playcontroller.clear_queue()
-    playcontroller.put_task([
-        Task(playqueue.clear),
-        Task(player.stop)
-    ])
-
-    music.build_music_list(reload=True)
+            music.build_music_list(reload=True)
+    except TaskBusyError:
+        abort(503)
+    except:
+        abort(500)
 
     return jsonify({ "success": True })
 

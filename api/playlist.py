@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request
 from tools import music, utils
 from tools.player import player
 from tools.playqueue import playqueue
-from tools.playcontroller import playcontroller, Task
+from tools.playcontroller import Task
 
 player_logger = logging.getLogger('player')
 
@@ -46,14 +46,14 @@ def add():
 
     song = utils.song_dict2class(music.songs[data["song_id"]])
 
-    playcontroller.put_task([Task(playqueue.add, [song])])
+    utils.put_tasks([Task(playqueue.add, [song])])
 
     return jsonify({"status": "add success"})
 
 
 @playlist_bp.route("/play", methods=["POST"])
 def play():
-    playcontroller.put_task([
+    utils.put_tasks([
         Task(player.stop),
         Task(playqueue.move_pos, [-1]),
         Task(player.next)
@@ -69,7 +69,7 @@ def playfrom(index):
     if i is None or i >= len(playqueue) or i < 0:
         return jsonify({"error": "index must be int in range"}), 400
 
-    playcontroller.put_task([
+    utils.put_tasks([
         Task(playqueue.set_index, [i]),
         Task(player.replay)
     ])
@@ -79,7 +79,7 @@ def playfrom(index):
 
 @playlist_bp.route("", methods=["DELETE"])
 def clear():
-    playcontroller.put_task([
+    utils.put_tasks([
         Task(playqueue.clear),
         Task(player.stop)
     ])
@@ -93,6 +93,6 @@ def delete(index):
     if i is None:
         return jsonify({"error": "index must be int"}), 400
 
-    playcontroller.put_task([Task(playqueue.delete, [i])])
+    utils.put_tasks([Task(playqueue.delete, [i])])
 
     return jsonify({"status": "delete"})

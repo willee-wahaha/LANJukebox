@@ -2,9 +2,9 @@ import logging
 
 from flask import Blueprint, jsonify, request
 
-from tools import music
+from tools import music, utils
 from tools.playqueue import playqueue
-from tools.playcontroller import playcontroller, Task
+from tools.playcontroller import Task
 
 songs_bp = Blueprint("songs", __name__, url_prefix="/api/songs")
 
@@ -25,6 +25,6 @@ def search_youtube():
     if song is None:
         return jsonify({"error": "Song Not Exists"}), 400
 
-    playcontroller.put_task([Task(playqueue.add, [song])])
+    utils.put_tasks([Task(playqueue.add, [song])])
 
     return jsonify({"status": "add success"})
