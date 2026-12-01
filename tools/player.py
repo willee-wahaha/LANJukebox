@@ -48,7 +48,6 @@ class AudioPlayer:
             channels
         )
 
-        self._audio_queue = None
         self.reset_queue()
 
         # Play position, a.k.a. index of audio_queue
@@ -83,6 +82,7 @@ class AudioPlayer:
 
     def reset_queue(self):
         self._audio_queue = None
+        self._audio_list = None
 
     def set_frame(self):
         self.frame = int(self.sample_rate / 100)
@@ -100,20 +100,23 @@ class AudioPlayer:
         if datas is not None:
             with self.lock:
                 self.mode = 0
-                self._audio_queue = datas
+                self._audio_list = datas
                 self.eof = True
             return
+
+        self._audio_list = []
 
         if self.mode == 1:
             self._yt_worker()
         else:
             self._local_worker()
 
+        if self.eof and self._audio_list is not None and len(self._audio_list) < self.max_len:
+            self.decoder.put_cache(self._audio_list)
+
         self.decoder.close()
 
     def _local_worker(self):
-        self._audio_queue = []
-        
         while not self.decode_stop.is_set():
 
             data = self.decoder.read(self.frame)
@@ -124,14 +127,13 @@ class AudioPlayer:
                 break
 
             with self.lock:
-                self._audio_queue.append(data)
+                if self._audio_list is None:
+                    break
 
-        if self.eof and len(self._audio_queue) < self.max_len:
-            self.decoder.put_cache(self._audio_queue)
+                self._audio_list.append(data)
 
     def _yt_worker(self):
         self._audio_queue = queue.Queue(maxsize=self.max_len)
-        backup = []
         while not self.decode_stop.is_set():
 
             if self._audio_queue.full():
@@ -147,14 +149,10 @@ class AudioPlayer:
 
             self._audio_queue.put(data)
 
-            if backup is not None:
-                backup.append(data)
-                if len(backup) >= self.max_len:
-                    backup = None
-
-        if backup is not None and self.eof:
-            self.decoder.put_cache(backup)
-
+            if self._audio_list is not None:
+                self._audio_list.append(data)
+                if len(self._audio_list) >= self.max_len:
+                    self._audio_list = None
 
     # -------------------------
     # Play Callback
@@ -207,23 +205,29 @@ class AudioPlayer:
 
             written += count
 
-        if self._audio_queue is None or (self.eof and end):
+        if (self._audio_list is None and self._audio_queue is None) or (self.eof and end):
             self.song_finished.set()
             with self.lock:
                 self.running = False
             raise sd.CallbackStop()
 
     def _local_callback(self):
+        if self._audio_list is None:
+            return None, True
+
         with self.lock:
             pos = self.position
-            l = len(self._audio_queue)
+            l = len(self._audio_list)
 
-        if self._audio_queue is None or pos >= l:
+        if self._audio_list is None or pos >= l:
             return None, True
         
-        return self._audio_queue[pos], False
+        return self._audio_list[pos], False
 
     def _yt_callback(self):
+        if self._audio_queue is None:
+            return None, True
+
         try:
             chunk = self._audio_queue.get_nowait()
         except queue.Empty:
@@ -380,6 +384,8 @@ class AudioPlayer:
             with self.lock:
                 self.position = newpos
         else:
+            if self._audio_queue is None:
+                return
             l = self._audio_queue.qsize()
             gap = newpos - self.position
             if gap >= 0 and gap < l:
@@ -391,6 +397,9 @@ class AudioPlayer:
             else:
                 self.stop()
                 now = playqueue.nowplay
+                if now is None:
+                    return
+
                 self._play_file(now, sec)
 
     def get_devices(self) -> dict[str, str | list]:

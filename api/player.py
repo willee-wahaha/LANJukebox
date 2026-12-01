@@ -80,7 +80,10 @@ def volume():
 def seek():
     data = request.get_json()
     pos = player.get_position()
-    dur = playqueue.nowplay.duration
+    if playqueue.nowplay is not None:
+        dur = playqueue.nowplay.duration
+    else:
+        dur = 0
 
     if data is None:
         return jsonify({ "success": False, "position": pos, "duration": dur })

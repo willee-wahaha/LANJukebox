@@ -82,7 +82,7 @@ class PlayQueue:
 
         return True
 
-    def get_playlist(self) -> list[Song]:
+    def get_playlist(self) -> tuple[int ,list[Song]]:
         with self.lock:
             if self.pos < 0:
                 pos = 0
@@ -108,7 +108,6 @@ class PlayQueue:
     def set_shuffle(self, shuf: bool) -> bool:
         if not isinstance(shuf, bool):
             return False
-
 
         if self.shuffle == shuf:
             return True

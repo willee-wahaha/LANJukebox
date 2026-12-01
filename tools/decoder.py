@@ -70,6 +70,9 @@ class AudioDecoder:
         if self.process is None:
             return None
 
+        if self.process.stdout is None:
+            return None
+
         byte_count = (
             frames *
             self.channels *

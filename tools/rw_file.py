@@ -10,7 +10,7 @@ def path_fix(filename: str | Path, under_folder: bool) -> str:
     if under_folder:
         return str(config.DATA_STORE_DIR / filename)
     else:
-        return filename
+        return str(filename)
 
 
 def json_file_read(filename: str | Path, under_folder: bool = True) -> dict:

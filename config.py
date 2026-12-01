@@ -21,7 +21,7 @@ if not load_dotenv():
     env_logger.warning(".env is created from template, please fill the variables.")
 
 
-def get_env(key: str, default: str | None = None) -> str | None:
+def get_env(key: str, default: str = "") -> str:
     val = os.getenv(key)
 
     if val is None or val == "":

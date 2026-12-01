@@ -1,9 +1,11 @@
 import logging
 import re
 from pathlib import Path
+from typing import Any, cast
 
 import mutagen
 import yt_dlp
+from mutagen.flac import FLAC
 from mutagen.id3 import ID3
 from thefuzz import fuzz
 
@@ -14,7 +16,7 @@ from tools import rw_file, utils
 main_logger = logging.getLogger('main')
 
 
-albums_to_songs: dict[str, list[dict[str, str]]] = {}
+albums_to_songs: dict[str, list[str]] = {}
 """{
     "album id": [
         'song id',
@@ -23,7 +25,7 @@ albums_to_songs: dict[str, list[dict[str, str]]] = {}
     ...
 }"""
 
-id_to_albums: dict[dict[str, str]] = {}
+id_to_albums: dict[str, dict[str, str]] = {}
 """{
     "album id": {'album name', 'albumartist'}
     ...
@@ -178,7 +180,7 @@ def scan_music(musics: list[Path]):
         if image_path.exists():
             has_thumb = True
         # For FLAC files (FLAC tags)
-        elif isinstance(audio, mutagen.flac.FLAC):
+        elif isinstance(audio, FLAC):
             if audio.pictures:
                 thumbnail = str(image_path)
                 # Save the album art
@@ -189,10 +191,11 @@ def scan_music(musics: list[Path]):
         # For MP3 files (ID3 tags)
         elif audio.tags is not None:
             tags = ID3(f)
-            if tags.get("APIC:") is not None:
+            apic = tags.get("APIC:")
+            if apic is not None:
                 thumbnail = str(image_path)
                 with open(thumbnail, "wb") as img_file:
-                    img_file.write(tags.get("APIC:").data)
+                    img_file.write(apic.data)
 
                 has_thumb = True
 
@@ -242,6 +245,8 @@ def search_youtube(inp: str) -> Song | None:
 
     if re.search(regex, inp):
         result = regex.search(inp)
+        if result is None:
+            return None
         url = result.group(0)
 
         if not ("https://www.youtu" in url or "https://youtu.be" in url):
@@ -251,21 +256,25 @@ def search_youtube(inp: str) -> Song | None:
             return None
     else:
 
-        options = {
+        options= {
             'format': 'bestaudio/best',
             'default_search': 'auto',
             'noplaylist': True,
             "cookiefile": config.COOKIE_PATH
         }
 
-        with yt_dlp.YoutubeDL(options) as ydl:
+        with yt_dlp.YoutubeDL(cast(Any, options)) as ydl:
             r = ydl.extract_info(inp, download=False)
 
         if r is None:
             return None
 
-        videocode = r['entries'][0]['id']
-        url = f"https://www.youtube.com/watch?v={videocode}"
+        videocode = r.get('entries')
+        videocode = next(iter(videocode), None) if videocode else None
+        if videocode is None:
+            return None
+
+        url = f"https://www.youtube.com/watch?v={videocode['id']}"
 
     options = {
         'format': 'bestaudio',
@@ -273,13 +282,17 @@ def search_youtube(inp: str) -> Song | None:
         "cookiefile": config.COOKIE_PATH
     }
 
-    with yt_dlp.YoutubeDL(options) as ydl:
+    with yt_dlp.YoutubeDL(cast(Any, options)) as ydl:
         r = ydl.extract_info(url, download=False)
     if r is None:
         return None
 
     base_url = r.get('url', None)
     duration = r.get('duration', None)
+
+    thumbnail = r.get('thumbnails')
+    thumbnail = next(iter(thumbnail), None) if thumbnail else None
+    thumbnail = thumbnail['url'] if thumbnail else None
 
     return utils.song_dict2class({
         'id': "yt",
@@ -293,5 +306,5 @@ def search_youtube(inp: str) -> Song | None:
         'tracknumber': "Unkown",
         'duration': duration,
         'year': "Unkown",
-        'thumbnail': r.get('thumbnails', [{'url': None}])[0]['url']
+        'thumbnail': thumbnail
     })
