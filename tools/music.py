@@ -211,12 +211,10 @@ def search(inp: str) -> list[dict]:
         return results
     
     for song in songs.values():
-        ok = (
-            fuzz.partial_token_sort_ratio(inp, song["artist"]) >= 90 or
-            fuzz.partial_token_sort_ratio(inp, song["title"]) >= 90
-        )
+        ok1 = fuzz.partial_token_sort_ratio(inp, song["title"]) >= 90
+        ok2 = fuzz.partial_token_sort_ratio(inp, song["artist"]) >= 90
 
-        if ok:
+        if ok1 or ok2:
             results.append({
             "id": song["id"],
             "title": song["title"],
@@ -225,8 +223,11 @@ def search(inp: str) -> list[dict]:
             "album_id": song["albumid"],
             "tracknumber": song["tracknumber"],
             "discnumber": song["discnumber"],
-            "duration": song["duration"]
+            "duration": song["duration"],
+            "priority": int(ok1)
         })
+
+    results = sorted(results, key=lambda x: -x['priority'])
 
     return results
 

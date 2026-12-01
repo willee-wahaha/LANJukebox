@@ -135,11 +135,15 @@ function renderHome(): void {
           key === 'name' ? t("common.name") : t("common.artist")}
     </option>`
   ).join('');
-  content.innerHTML = tpl(homeTemplate, { 
-    ALBUM_COUNT: String(albums.length), 
-    ORDER_WAY: albumOrder.way === 'up' ? t("home.ascending") : t("home.descending"), 
-    ORDER_OPTIONS: options, ALBUM_CARDS: albums.length ? albums.map(renderAlbumCard).join('') : `<div class="empty-state"><div class="empty-icon">♫</div><p>${esc(t('home.empty'))}</p></div>`
-  });
+  content.innerHTML = tpl(
+    homeTemplate,
+    { 
+      ALBUM_COUNT: String(albums.length), 
+      ORDER_WAY: albumOrder.way === 'up' ? t("home.ascending") : t("home.descending"), 
+      ORDER_OPTIONS: options,
+      ALBUM_CARDS: albums.length ? albums.map(renderAlbumCard).join('') : `<div class="empty-state"><div class="empty-icon">♫</div><p>${esc(t('home.empty'))}</p></div>`
+    }
+  );
   bindContentEvents(); translateDOM(content);
 }
 
@@ -217,12 +221,33 @@ async function performSearch(keyword: string): Promise<void> {
     const matchedAlbums = albums.filter(album =>
       album.name.toLowerCase().includes(keyword.toLowerCase()) ||
       album.albumartist.toLowerCase().includes(keyword.toLowerCase()),
-    );
+    ).sort((a, b) => {
+      const aHas = a.name.toLowerCase().includes(keyword.toLowerCase()) ? 0 : 1;
+      const bHas = b.name.toLowerCase().includes(keyword.toLowerCase()) ? 0 : 1;
+
+      return aHas - bHas;
+    });
     results.innerHTML = `
-      ${matchedAlbums.length ? `<div class="section-heading"><h2>${esc(t('search.albums'))}</h2><span class="muted">${matchedAlbums.length} ${t("search.results")}</span></div><div class="album-grid compact-grid">${matchedAlbums.map(renderAlbumCard).join('')}</div>` : ''}
-      <div class="section-heading"><h2>${esc(t('search.songs'))}</h2><span class="muted">${songs.length} ${t("search.results")}</span></div>
-      <div class="track-list">${songs.length ? songs.map((song, index) => renderSongRow(song, index)).join('') : `<p class="muted">${esc(t('search.noSongs'))}</p>`}</div>
-      <div class="section-heading"><button class="yt-button" data-search-yt="${esc(keyword)}" aria-label="從youtube搜尋">▶</button></div>
+      ${matchedAlbums.length
+        ? `
+        <div class="section-heading">
+          <h2>${esc(t('search.albums'))}</h2>
+          <span class="muted">${matchedAlbums.length} ${t("search.results")}</span>
+        </div>
+        <div class="album-grid compact-grid">${matchedAlbums.map(renderAlbumCard).join('')}</div>
+        `
+        : ''
+      }
+      <div class="section-heading">
+        <h2>${esc(t('search.songs'))}</h2>
+        <span class="muted">${songs.length} ${t("search.results")}</span>
+      </div>
+      <div class="track-list">
+        ${songs.length ? songs.map((song, index) => renderSongRow(song, index)).join('') : `<p class="muted">${esc(t('search.noSongs'))}</p>`}
+      </div>
+      <div class="section-heading">
+        <button class="yt-button" data-search-yt="${esc(keyword)}" aria-label="從youtube搜尋">▶</button>
+      </div>
     `;
     bindContentEvents();
     translateDOM(results);
