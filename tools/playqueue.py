@@ -84,12 +84,7 @@ class PlayQueue:
 
     def get_playlist(self) -> tuple[int ,list[Song]]:
         with self.lock:
-            if self.pos < 0:
-                pos = 0
-            elif self.pos >= len(self.playque):
-                pos = len(self.playque) - 1
-            else:
-                pos = self.pos
+            pos = self.pos
 
             if self.shuffle:
                 pl = [self.playque[self.shuf_map[i]] for i in range(len(self.playque))]

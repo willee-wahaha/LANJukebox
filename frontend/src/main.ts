@@ -40,8 +40,9 @@ let currentAlbumSongs: Song[] = [];
 let playlist: PlaylistResponse = { current_index: -1, songs: [] };
 let playerStatus: PlayerStatus = {
   state: 'stopped', current_song: null, position: 0, duration: 0,
-  volume: 70, shuffle: false, repeat: 'off',
+  volume: 70, shuffle: false, repeat: 'off', index: 0,
 };
+let prevIndex: number = -1;
 let searchKeyword = '';
 let statusTimer: number | undefined;
 let queueOpen = false;
@@ -343,25 +344,35 @@ async function handleAction(action: string): Promise<void> {
           await clearPlaylist()
           await addSongsToQueue(currentAlbumSongs);
           await playPlaylist();
-          await refreshPlayerAndQueue();
+          await refreshQueue();
+          if (queueOpen) {
+            renderShell();
+            renderCurrentPage();
+          }
+
+          await refreshPlayer();
           showToast(t('msg.albumPlaying'));
         }
         break;
       case 'add-album':
         await addSongsToQueue(currentAlbumSongs);
+        await refreshQueue();
+        if (queueOpen) {
+          renderShell();
+          renderCurrentPage();
+        }
         showToast(t('msg.albumAdded'));
         break;
       case 'play-queue':
         await playPlaylist();
-        await refreshPlayerAndQueue();
+        await refreshPlayer();
         showToast(t('msg.queuePlaying'));
         break;
       case 'clear-queue':
         await clearPlaylist();
         await refreshQueue();
         renderShell();
-        if (currentView === 'home') renderHome();
-        else if (currentView === 'album') renderAlbumPage();
+        renderCurrentPage();
         break;
       case 'pause':
         await pausePlayer();
@@ -378,11 +389,11 @@ async function handleAction(action: string): Promise<void> {
         break;
       case 'next':
         await nextSong();
-        await refreshPlayerAndQueue();
+        await refreshPlayer();
         break;
       case 'previous':
         await previousSong();
-        await refreshPlayerAndQueue();
+        await refreshPlayer();
         break;
       case 'toggle-shuffle':
         await updateMode({ shuffle: !playerStatus.shuffle, repeat: playerStatus.repeat });
@@ -396,7 +407,7 @@ async function handleAction(action: string): Promise<void> {
         await refreshDatabase();
         albums = await getAlbums();
         albumOrder = { key: 'year', way: 'down'};
-        await refreshPlayerAndQueue();
+        await refreshPlayer();
         renderHome();
         break;
       case 'album-order-way':
@@ -414,7 +425,8 @@ async function handleAction(action: string): Promise<void> {
 async function playSelectedSong(songId: string): Promise<void> {
   try {
     await playSong(songId);
-    await refreshPlayerAndQueue();
+    await refreshPlayer();
+    await refreshPlayer();
     showToast(t('msg.playing'));
   } catch (error) {
     showToast(errorMessage(error));
@@ -428,8 +440,7 @@ async function addSongToQueue(songId: string): Promise<void> {
     showToast(t('msg.added'));
     if (queueOpen) {
       renderShell();
-      if (currentView === 'home') renderHome();
-      else if (currentView === 'album') renderAlbumPage();
+      renderCurrentPage();
     }
   } catch (error) {
     showToast(errorMessage(error));
@@ -438,7 +449,6 @@ async function addSongToQueue(songId: string): Promise<void> {
 
 async function addSongsToQueue(songs: Song[]): Promise<void> {
   for (const song of songs) await addToPlaylist(song.id);
-  await refreshQueue();
 }
 
 async function searchYt(text: string): Promise<void> {
@@ -458,7 +468,7 @@ async function searchYt(text: string): Promise<void> {
 async function playFromIndex(index: number): Promise<void> {
   try {
     await playPlaylistFrom(index);
-    await refreshPlayerAndQueue();
+    await refreshPlayer();
     showToast(t('msg.playing'));
   } catch (error) {
     showToast(errorMessage(error));
@@ -490,19 +500,21 @@ async function refreshQueue(): Promise<void> {
 async function refreshPlayer(): Promise<void> {
   try {
     playerStatus = await getPlayerStatus();
+    
+    if (prevIndex != playerStatus.index) {
+      prevIndex = playerStatus.index;
+      await refreshQueue();
+      
+      if (queueOpen) {
+        renderShell();
+        renderCurrentPage();
+      }
+    }
+
     updatePlayerBar();
+    
   } catch (error) {
     console.warn('播放器狀態 API 尚未可用：', error);
-  }
-}
-
-async function refreshPlayerAndQueue(): Promise<void> {
-  await Promise.all([refreshPlayer(), refreshQueue()]);
-  updatePlayerBar();
-  if (queueOpen) {
-    renderShell();
-    if (currentView === 'home') renderHome();
-    else if (currentView === 'album') renderAlbumPage();
   }
 }
 

@@ -50,6 +50,7 @@ export interface PlayerStatus {
   volume: number;
   shuffle: boolean;
   repeat: RepeatMode;
+  index: number;
   output_device?: { id: string; name: string } | null;
 }
 

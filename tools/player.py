@@ -371,11 +371,11 @@ class AudioPlayer:
 
             self.play_next(prev=True)
 
-    def replay(self):
+    def replay(self, sec: int = 0):
+        self.stop()
         if playqueue.nowplay is None:
             return
-        self.stop()
-        self._play_file(playqueue.nowplay)
+        self._play_file(playqueue.nowplay, sec)
 
     def seek(self, sec: int):
         newpos = int(sec * self.sample_rate / self.frame)
@@ -427,16 +427,13 @@ class AudioPlayer:
         self.set_frame()
         self.set_max_len()
 
-        self.stop()
-
         if self.sample_rate != self.decoder.sample_rate or self.channels != self.decoder.channels:
             self.decoder = AudioDecoder(
                 sample_rate=self.sample_rate,
                 channels=self.channels
             )
 
-        if playqueue.nowplay is not None:
-            self._play_file(playqueue.nowplay, sec)
+        self.replay(sec=sec)
 
         return True
 
@@ -472,6 +469,7 @@ class AudioPlayer:
             "volume": self.volume * 100,
             "shuffle": playqueue.shuffle,
             "repeat": playqueue.repeat,
+            "index": playqueue.pos,
             "output_device": { "id": f"{self.device}", "name": devices[f"{self.device}"]["name"] }
         }
 
