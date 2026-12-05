@@ -4,7 +4,7 @@ from flask import Blueprint, jsonify, request
 
 from tools import music, utils
 from tools.playqueue import playqueue
-from tools.playcontroller import Task
+from tools.util_classes import Task
 
 songs_bp = Blueprint("songs", __name__, url_prefix="/api/songs")
 

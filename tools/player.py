@@ -2,27 +2,29 @@ import logging
 import queue
 import threading
 
+import numpy as np
 import sounddevice as sd
 
-from tools.song import Song
+from tools.util_classes import Song, Device
 from tools.decoder import AudioDecoder
 from tools.playqueue import playqueue
 
 player_logger = logging.getLogger('player')
 
-devices = {}
+
+devices: dict[int, Device] = {}
 def get_devices():
     devices.clear()
     all_devices = sd.query_devices()
     for api in sd.query_hostapis():
         devices.update({
-            f"{all_devices[d]["index"]}" : {
-                "name": f"{api["name"]}: {all_devices[d]["name"]}",
-                "is_default": all_devices[d]["index"] == api["default_output_device"],
-                "default_samplerate": all_devices[d]["default_samplerate"],
-                "max_output_channels": all_devices[d]["max_output_channels"],
-                "api": api["name"]
-            } 
+            all_devices[d]["index"] : Device(
+                name=f"{api["name"]}: {all_devices[d]["name"]}",
+                is_default=all_devices[d]["index"] == api["default_output_device"],
+                default_samplerate=int(all_devices[d]["default_samplerate"]),
+                max_output_channels=all_devices[d]["max_output_channels"],
+                api=api["name"]
+            )
             for d in api["devices"] if all_devices[d]["max_input_channels"] == 0
         })
 get_devices()
@@ -36,11 +38,11 @@ class AudioPlayer:
         sample_rate: int = 44100,
         channels: int = 2,
         max_sec: int = 600
-    ):
+    ) -> None:
 
-        self.device = device
-        self.sample_rate = sample_rate
-        self.channels = channels
+        self.device: int = device
+        self.sample_rate: int = sample_rate
+        self.channels: int = channels
         self.set_frame()
 
         self.decoder = AudioDecoder(
@@ -48,16 +50,17 @@ class AudioPlayer:
             channels
         )
 
-        self.reset_queue()
+        self._audio_queue: queue.Queue[np.ndarray] | None = None
+        self._audio_list: list[np.ndarray] | None = None
 
         # Play position, a.k.a. index of audio_queue
-        self.position = 0
+        self.position: int = 0
 
-        self.volume = 1.0
+        self.volume: float = 1.0
 
-        self.paused = False
-        self.running = False
-        self.eof = False
+        self.paused: bool = False
+        self.running: bool = False
+        self.eof: bool = False
 
         self.lock = threading.Lock()
         self.song_finished = threading.Event()
@@ -71,30 +74,31 @@ class AudioPlayer:
         )
         self.manager.start()
 
-        self.stream = None
-        self.decode_thread = None
+        self.stream: sd.OutputStream | None = None
+        self.decode_thread: threading.Thread | None = None
 
         # 0 for local, 1 for yt
-        self.mode = 0
+        self.mode: int = 0
 
-        self.max_sec = max_sec
+        self.max_sec: int = max_sec
+        self.max_len: int = 0
         self.set_max_len()
 
-    def reset_queue(self):
+    def reset_queue(self) -> None:
         self._audio_queue = None
         self._audio_list = None
 
-    def set_frame(self):
+    def set_frame(self) -> None:
         self.frame = int(self.sample_rate / 100)
 
-    def set_max_len(self):
+    def set_max_len(self) -> None:
         self.max_len = int(self.max_sec * self.sample_rate / self.frame)
 
     # -------------------------
     # Decode
     # -------------------------
 
-    def _decode_worker(self):
+    def _decode_worker(self) -> None:
 
         datas = self.decoder.get_cache()
         if datas is not None:
@@ -116,7 +120,7 @@ class AudioPlayer:
 
         self.decoder.close()
 
-    def _local_worker(self):
+    def _local_worker(self) -> None:
         while not self.decode_stop.is_set():
 
             data = self.decoder.read(self.frame)
@@ -132,7 +136,7 @@ class AudioPlayer:
 
                 self._audio_list.append(data)
 
-    def _yt_worker(self):
+    def _yt_worker(self) -> None:
         self._audio_queue = queue.Queue(maxsize=self.max_len)
         while not self.decode_stop.is_set():
 
@@ -164,7 +168,7 @@ class AudioPlayer:
         frames,
         time,
         status
-    ):
+    ) -> None:
 
         if status:
             print(status)
@@ -211,7 +215,7 @@ class AudioPlayer:
                 self.running = False
             raise sd.CallbackStop()
 
-    def _local_callback(self):
+    def _local_callback(self) -> tuple[np.ndarray | None, bool]:
         if self._audio_list is None:
             return None, True
 
@@ -224,7 +228,7 @@ class AudioPlayer:
         
         return self._audio_list[pos], False
 
-    def _yt_callback(self):
+    def _yt_callback(self) -> tuple[np.ndarray | None, bool]:
         if self._audio_queue is None:
             return None, True
 
@@ -239,7 +243,7 @@ class AudioPlayer:
     # -------------------------
     # Player Controls
     # -------------------------
-    def reset_player(self):
+    def reset_player(self) -> None:
         self.position = 0
         self.mode = 0
         self.running = False
@@ -250,7 +254,7 @@ class AudioPlayer:
         self.song_finished.clear()
         self.decode_stop.clear()
 
-    def _play_file(self, song: Song, sec: int = 0):
+    def _play_file(self, song: Song, sec: int = 0) -> None:
 
         with self.lock:
             if self.running:
@@ -287,7 +291,7 @@ class AudioPlayer:
         )
         self.stream.start()
 
-    def play(self, song: Song):
+    def play(self, song: Song) -> None:
         playqueue.add(song)
 
         player_logger.info(f"Order Song, id = {song.id}")
@@ -298,7 +302,7 @@ class AudioPlayer:
 
         self.play_next()
 
-    def play_next(self, prev: bool = False):
+    def play_next(self, prev: bool = False) -> None:
 
         if prev:
             next_song = playqueue.prev()
@@ -311,11 +315,11 @@ class AudioPlayer:
 
         self._play_file(next_song)
 
-    def pause(self):
+    def pause(self) -> None:
         with self.lock:
             self.paused = True
 
-    def resume(self):
+    def resume(self) -> None:
         with self.lock:
             self.paused = False
 
@@ -338,7 +342,7 @@ class AudioPlayer:
         """
         return self.position * self.frame / self.sample_rate
 
-    def stop(self):
+    def stop(self) -> None:
         if self.stream:
 
             self.stream.stop()
@@ -355,13 +359,13 @@ class AudioPlayer:
         with self.lock:
             self.reset_player()
 
-    def next(self):
+    def next(self) -> None:
         player_logger.info("Next")
 
         self.stop()
         self.play_next()
 
-    def prev(self):
+    def prev(self) -> None:
         player_logger.info("Previous")
 
         if self.get_position() > 3:
@@ -371,13 +375,13 @@ class AudioPlayer:
 
             self.play_next(prev=True)
 
-    def replay(self, sec: int = 0):
+    def replay(self, sec: int = 0) -> None:
         self.stop()
         if playqueue.nowplay is None:
             return
         self._play_file(playqueue.nowplay, sec)
 
-    def seek(self, sec: int):
+    def seek(self, sec: int) -> None:
         newpos = int(sec * self.sample_rate / self.frame)
 
         if self.mode == 0:
@@ -402,10 +406,10 @@ class AudioPlayer:
 
                 self._play_file(now, sec)
 
-    def get_devices(self) -> dict[str, str | list]:
+    def get_devices(self) -> dict[str, str | list[dict[str, str | int | bool]]]:
         get_devices()
         outputd = [
-            { "id": id, "name": info["name"], "is_default": info["is_default"] }
+            { "id": id, "name": info.name, "is_default": info.is_default }
             for id, info in devices.items()
         ]
 
@@ -415,15 +419,15 @@ class AudioPlayer:
         }
 
     def set_device(self, index: int) -> bool:
-        if str(index) not in devices.keys():
+        if index not in devices.keys():
             return False
 
         player_logger.info(f"Change Device, id = {index}")
         self.device = index
         sec = int(self.get_position())
 
-        self.sample_rate = int(devices[str(index)]["default_samplerate"])
-        self.channels = devices[str(index)]["max_output_channels"]
+        self.sample_rate = devices[index].default_samplerate
+        self.channels = devices[index].max_output_channels
         self.set_frame()
         self.set_max_len()
 
@@ -470,7 +474,7 @@ class AudioPlayer:
             "shuffle": playqueue.shuffle,
             "repeat": playqueue.repeat,
             "index": playqueue.pos,
-            "output_device": { "id": f"{self.device}", "name": devices[f"{self.device}"]["name"] }
+            "output_device": { "id": f"{self.device}", "name": devices[self.device].name }
         }
 
         if not self.running:
@@ -480,7 +484,7 @@ class AudioPlayer:
 
         return status
 
-    def _playback_manager(self):
+    def _playback_manager(self) -> None:
         while True:
             self.song_finished.wait()
             if self.manager_stop.is_set():
@@ -492,7 +496,7 @@ class AudioPlayer:
                 self.reset_player()
             self.play_next()
 
-    def close(self):
+    def close(self) -> None:
         self.stop()
         self.manager_stop.set()
         self.song_finished.set()

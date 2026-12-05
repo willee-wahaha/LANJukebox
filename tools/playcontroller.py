@@ -5,32 +5,23 @@ import sys
 import time
 import threading
 
+from tools.util_classes import Task
+
+
 player_logger = logging.getLogger('player')
 
 class TaskBusyError(Exception):
     pass
 
 
-class Task:
-    def __init__(
-            self,
-            action,
-            param: list | None = None
-        ):
-        self.action = action
-        self.param = param
-        self.end = threading.Event()
-        pass
-
-
 class PlayController:
-    def __init__(self):
+    def __init__(self) -> None:
 
         self.taskque = queue.Queue()
         self.newtask_appear = threading.Event()
         self.end_task = threading.Event()
-        self._busy = False
-        self._key = None
+        self._busy: bool = False
+        self._key: float | None = None
         self.lock = threading.Lock()
 
         self.tasker = threading.Thread(

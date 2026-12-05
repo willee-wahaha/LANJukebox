@@ -4,7 +4,7 @@ from flask import Blueprint, jsonify, request
 from tools import music, utils
 from tools.player import player, devices
 from tools.playqueue import playqueue
-from tools.playcontroller import Task
+from tools.util_classes import Task
 
 player_logger = logging.getLogger('player')
 
@@ -109,7 +109,7 @@ def set_device(index):
         return jsonify({
             "success": False,
             "selected_device_id": f"{player.device}",
-            "selected_device_name": devices[player.device]["name"]
+            "selected_device_name": devices[player.device].name
         })
 
     utils.put_tasks([Task(player.set_device, [device_id])])
@@ -117,7 +117,7 @@ def set_device(index):
     return jsonify({
         "success": True,
         "selected_device_id": f"{player.device}",
-        "selected_device_name": devices[f"{player.device}"]["name"]
+        "selected_device_name": devices[player.device].name
     })
 
 

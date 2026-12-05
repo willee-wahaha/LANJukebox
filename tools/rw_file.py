@@ -24,7 +24,7 @@ def json_file_read(filename: str | Path, under_folder: bool = True) -> dict:
     return my_dict
 
 
-def json_file_write(filename: str | Path, data: dict, indent: int = -1, under_folder: bool = True):
+def json_file_write(filename: str | Path, data: dict, indent: int = -1, under_folder: bool = True) -> None:
     with open(path_fix(filename, under_folder), 'w', encoding="utf-8") as file:
         if indent >= 0:
             json.dump(data, file, ensure_ascii=False, indent=indent)

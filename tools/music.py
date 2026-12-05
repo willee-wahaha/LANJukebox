@@ -10,7 +10,7 @@ from mutagen.id3 import ID3
 from thefuzz import fuzz
 
 import config
-from tools.song import Song
+from tools.util_classes import Song
 from tools import rw_file, utils
 
 main_logger = logging.getLogger('main')
@@ -52,7 +52,7 @@ def get_album_id(album: str, albumartist: str) -> str | None:
         return list(id_to_albums.keys())[list(id_to_albums.values()).index(data)]
 
 
-def build_music_list(reload: bool = False):
+def build_music_list(reload: bool = False) -> None:
     global albums_to_songs, id_to_albums, songs
 
     main_logger.info("Read music index...")
@@ -94,7 +94,7 @@ def build_music_list(reload: bool = False):
     main_logger.info("Build Complete")
 
 
-def scan_music(musics: list[Path]):
+def scan_music(musics: list[Path]) -> None:
     """
     Scan input files' tags.
     """
@@ -287,24 +287,25 @@ def search_youtube(inp: str) -> Song | None:
     if r is None:
         return None
 
-    base_url = r.get('url', None)
-    duration = r.get('duration', None)
+    base_url = str(r.get('url', ""))
+    duration = utils.int_check(r.get('duration'), 0)
+    duration = duration if duration else 0
 
     thumbnail = r.get('thumbnails')
     thumbnail = next(iter(thumbnail), None) if thumbnail else None
     thumbnail = thumbnail['url'] if thumbnail else None
 
-    return utils.song_dict2class({
-        'id': "yt",
-        'title': r.get('title', "Unknown"),
-        'file path': base_url,
-        'album': "Unknown",
-        'albumid': "Unknown",
-        'albumartist': "Unknown",
-        'artist': r.get('uploader', "Unkown"),
-        'discnumber': "Unkown",
-        'tracknumber': "Unkown",
-        'duration': duration,
-        'year': "Unkown",
-        'thumbnail': thumbnail
-    })
+    return Song(
+        id="yt",
+        title=str(r.get('title', "Unknown")),
+        file_path=base_url,
+        album="Unknown",
+        albumid="Unknown",
+        albumartist="Unknown",
+        artist=str(r.get('uploader', "Unkown")),
+        discnumber="Unkown",
+        tracknumber="Unkown",
+        duration=duration,
+        year="Unkown",
+        thumbnail=thumbnail
+    )

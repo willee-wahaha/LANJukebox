@@ -3,8 +3,8 @@ from typing import Any
 
 from flask import abort
 
-from tools.song import Song
-from tools.playcontroller import playcontroller, Task, TaskBusyError
+from tools.util_classes import Song, Task
+from tools.playcontroller import playcontroller, TaskBusyError
 
 
 def remove_invalid_chars(inp: str) -> str:
@@ -33,7 +33,7 @@ def song_dict2class(s_dict: dict) -> Song:
     )
 
 
-def song_class2dict(s_class: Song) -> dict:
+def song_class2dict(s_class: Song) -> dict[str, str | int | None]:
     return {
         'id': s_class.id,
         'title': s_class.title,
@@ -60,9 +60,9 @@ def int_check(
         i = default
 
     return i
-    
 
-def put_tasks(tasks: list[Task]):
+
+def put_tasks(tasks: list[Task]) -> None:
     try:
         playcontroller.put_task(tasks)
         tasks[-1].end.wait()

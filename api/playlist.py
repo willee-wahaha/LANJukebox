@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request
 from tools import music, utils
 from tools.player import player
 from tools.playqueue import playqueue
-from tools.playcontroller import Task
+from tools.util_classes import Task
 
 player_logger = logging.getLogger('player')
 

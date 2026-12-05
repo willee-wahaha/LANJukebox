@@ -15,20 +15,20 @@ class AudioDecoder:
             sample_rate: int = 44100,
             channels: int = 2,
             cache_size: int = 5
-        ):
+        ) -> None:
         self.sample_rate = sample_rate
         self.channels = channels
 
-        self.cache_name = []
-        self.cache_data = []
-        self.cache_hit_index = None
-        self.cache_size = cache_size
+        self.cache_name: list[str] = []
+        self.cache_data: list[list[np.ndarray]] = []
+        self.cache_hit_index: int | None = None
+        self.cache_size: int = cache_size
 
-        self.file_path = None
+        self.file_path: str | None = None
 
-        self.process = None
+        self.process: subprocess.Popen | None = None
 
-    def start(self, file_path: str, start_time: int = 0):
+    def start(self, file_path: str, start_time: int = 0) -> None:
 
         if file_path in self.cache_name:
             player_logger.info("Cache Hit!")
@@ -107,7 +107,7 @@ class AudioDecoder:
 
         return datas
 
-    def put_cache(self, datas: list):
+    def put_cache(self, datas: list[np.ndarray]) -> None:
         if self.file_path is None:
             return
 
@@ -117,7 +117,7 @@ class AudioDecoder:
             self.cache_name.pop(0)
             self.cache_data.pop(0)
 
-    def close(self):
+    def close(self) -> None:
         """
         Close ffmpeg subprcess.
         """

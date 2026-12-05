@@ -2,25 +2,25 @@ import random
 from datetime import datetime
 import threading
 
-from tools.song import Song
+from tools.util_classes import Song
 
 class PlayQueue:
-    def __init__(self):
-        self.playque = []
-        self.pos = -1
+    def __init__(self) -> None:
+        self.playque: list[Song] = []
+        self.pos: int = -1
 
         # "off" | "one" | "all"
-        self.repeat = "off"
-        self.shuffle = False
-        self.shuf_map = []
+        self.repeat: str = "off"
+        self.shuffle: bool = False
+        self.shuf_map: list[int] = []
 
         self.nowplay: Song | None = None
         self.lock = threading.Lock()
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.playque)
 
-    def add(self, song: Song):
+    def add(self, song: Song) -> None:
         self.playque.append(song)
 
     def get_pos(self) -> int:
@@ -122,10 +122,10 @@ class PlayQueue:
 
         return True
 
-    def move_pos(self, p: int):
+    def move_pos(self, p: int) -> None:
         self.pos = p
 
-    def clear(self):
+    def clear(self) -> None:
         with self.lock:
             self.pos = -1
             self.nowplay = None

@@ -6,7 +6,8 @@ import config
 from tools import music, utils
 from tools.player import player
 from tools.playqueue import playqueue
-from tools.playcontroller import playcontroller, Task, TaskBusyError
+from tools.playcontroller import playcontroller, TaskBusyError
+from tools.util_classes import Task
 
 albums_bp = Blueprint("albums", __name__, url_prefix="/api")
 
