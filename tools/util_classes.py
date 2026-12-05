@@ -1,6 +1,6 @@
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 @dataclass
 class Song:
@@ -21,7 +21,7 @@ class Song:
 class Task:
     action: Callable
     param: list | None = None
-    end = threading.Event()
+    end: threading.Event = field(default_factory=threading.Event)
 
 @dataclass
 class Device:

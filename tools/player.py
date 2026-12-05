@@ -1,6 +1,6 @@
 import logging
-import queue
 import threading
+from queue import Queue, Empty
 
 import numpy as np
 import sounddevice as sd
@@ -50,7 +50,7 @@ class AudioPlayer:
             channels
         )
 
-        self._audio_queue: queue.Queue[np.ndarray] | None = None
+        self._audio_queue: Queue[np.ndarray] | None = None
         self._audio_list: list[np.ndarray] | None = None
 
         # Play position, a.k.a. index of audio_queue
@@ -137,7 +137,7 @@ class AudioPlayer:
                 self._audio_list.append(data)
 
     def _yt_worker(self) -> None:
-        self._audio_queue = queue.Queue(maxsize=self.max_len)
+        self._audio_queue = Queue(maxsize=self.max_len)
         while not self.decode_stop.is_set():
 
             if self._audio_queue.full():
@@ -234,7 +234,7 @@ class AudioPlayer:
 
         try:
             chunk = self._audio_queue.get_nowait()
-        except queue.Empty:
+        except Empty:
             chunk = None
 
         end = self._audio_queue.empty()

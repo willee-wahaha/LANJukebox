@@ -1,9 +1,9 @@
 import ctypes
 import logging
-import queue
 import sys
 import time
 import threading
+from queue import Queue, Empty
 
 from tools.util_classes import Task
 
@@ -17,7 +17,7 @@ class TaskBusyError(Exception):
 class PlayController:
     def __init__(self) -> None:
 
-        self.taskque = queue.Queue()
+        self.taskque: Queue[list[Task]] = Queue()
         self.newtask_appear = threading.Event()
         self.end_task = threading.Event()
         self._busy: bool = False
@@ -53,7 +53,7 @@ class PlayController:
         while not self.end_task.is_set():
             try:
                 task = self.taskque.get_nowait()
-            except queue.Empty:
+            except Empty:
                 self.newtask_appear.wait()
                 self.newtask_appear.clear()
                 continue
@@ -89,7 +89,7 @@ class PlayController:
                 t = self.taskque.get_nowait()
                 t[-1].end.set()
                 self.taskque.task_done()
-            except queue.Empty:
+            except Empty:
                 break
 
         self.taskque.join()
