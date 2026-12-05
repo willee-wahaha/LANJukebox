@@ -1,6 +1,7 @@
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Optional
 
 @dataclass
 class Song:
@@ -15,12 +16,12 @@ class Song:
     tracknumber: str
     duration: int
     year: str
-    thumbnail: str | None
+    thumbnail: Optional[str]
 
 @dataclass
 class Task:
     action: Callable
-    param: list | None = None
+    param: Optional[list] = None
     end: threading.Event = field(default_factory=threading.Event)
 
 @dataclass

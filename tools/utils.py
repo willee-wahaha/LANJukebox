@@ -50,10 +50,24 @@ def song_class2dict(s_class: Song) -> dict[str, str | int | None]:
     }
 
 
+def song_class2dict_samll(s_class: Song) -> dict[str, str | int | None]:
+    return {
+        "id": s_class.id,
+        "title": s_class.title,
+        "artist": s_class.artist,
+        "album": s_class.album,
+        "album_id": s_class.album,
+        "tracknumber": s_class.tracknumber,
+        "discnumber": s_class.discnumber,
+        "duration": s_class.duration,
+        "cover": s_class.thumbnail
+    }
+
+
 def int_check(
         inp: Any,
-        default: int | None = None
-    ) -> int | None:
+        default: int = -1
+    ) -> int:
     try:
         i = int(inp)
     except:

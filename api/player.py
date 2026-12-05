@@ -18,7 +18,7 @@ def play():
     if not data or "song_id" not in data or data["song_id"] not in music.songs.keys():
         return jsonify({"error": "Song Not Exists"}), 400
 
-    song = utils.song_dict2class(music.songs[data["song_id"]])
+    song = music.songs[data["song_id"]]
 
     utils.put_tasks([
         Task(player.stop),
@@ -68,7 +68,7 @@ def volume():
         return jsonify({ "success": False, "volume": vol })
     
     vol = utils.int_check(data.get("volume", vol))
-    if vol is None:
+    if vol < 0 or vol > 100:
         return jsonify({ "success": False, "volume": player.get_volume() })
 
     utils.put_tasks([Task(player.set_volume, [vol])])
@@ -89,7 +89,7 @@ def seek():
         return jsonify({ "success": False, "position": pos, "duration": dur })
     
     pos = utils.int_check(data.get("position", pos))
-    if pos is None or pos <= 0 or pos > dur:
+    if pos < 0 or pos > dur:
         return jsonify({ "success": False, "position": player.get_position(), "duration": dur })
 
     utils.put_tasks([Task(player.seek, [pos])])
@@ -105,7 +105,7 @@ def get_device():
 @player_bp.route("/device/<index>", methods=["PUT"])
 def set_device(index):    
     device_id = utils.int_check(index)
-    if device_id is None:
+    if device_id < 0:
         return jsonify({
             "success": False,
             "selected_device_id": f"{player.device}",

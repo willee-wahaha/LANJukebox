@@ -33,10 +33,10 @@ def get_all_albums():
         albums.append({
             "id": album_id,
             "name": music.id_to_albums[album_id]["name"],
-            "albumartist": music.songs[album_songs[0]]["albumartist"],
+            "albumartist": music.songs[album_songs[0]].albumartist,
             "song_count": len(album_songs),
-            "year": music.songs[album_songs[0]]["year"],
-            "cover": music.songs[album_songs[0]]["thumbnail"]
+            "year": music.songs[album_songs[0]].year,
+            "cover": music.songs[album_songs[0]].thumbnail
         })
 
     albums = sorted(albums, key=lambda x: (x['year'], x['name']))
@@ -53,18 +53,8 @@ def get_songs(album_id):
 
     album_songs = []
     for s in music.albums_to_songs[album_id]:
-        song = music.songs[s]
-        album_songs.append({
-            "id": song["id"],
-            "title": song["title"],
-            "artist": song["artist"],
-            "album": song["album"],
-            "album_id": album_id,
-            "tracknumber": song["tracknumber"],
-            "discnumber": song["discnumber"],
-            "duration": song["duration"],
-            "cover": song["thumbnail"]
-        })
+        song = utils.song_class2dict_samll(music.songs[s])
+        album_songs.append(song)
 
     return jsonify(album_songs)
 
@@ -137,10 +127,10 @@ def setorder():
         albums.append({
             "id": album_id,
             "name": music.id_to_albums[album_id]["name"],
-            "albumartist": music.songs[album_songs[0]]["albumartist"],
+            "albumartist": music.songs[album_songs[0]].albumartist,
             "song_count": len(album_songs),
-            "year": music.songs[album_songs[0]]["year"],
-            "cover": music.songs[album_songs[0]]["thumbnail"]
+            "year": music.songs[album_songs[0]].year,
+            "cover": music.songs[album_songs[0]].thumbnail
         })
 
     albums = sorted(albums, key=lambda x: (x[key], x['name']))

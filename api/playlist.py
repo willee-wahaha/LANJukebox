@@ -17,17 +17,9 @@ def get():
     playlist = []
     pos, pq_songs = playqueue.get_playlist()
     for song in pq_songs:
-        playlist.append({
-            "id": song.id,
-            "title": song.title,
-            "artist": song.artist,
-            "album": song.album,
-            "album_id": song.album,
-            "tracknumber": song.tracknumber,
-            "discnumber": song.discnumber,
-            "duration": song.duration,
-            "cover": song.thumbnail
-        })
+        playlist.append(
+            utils.song_class2dict_samll(song)
+        )
 
     return jsonify({
         "current_index": pos,
@@ -44,7 +36,7 @@ def add():
 
     player_logger.info(f"Add Song to Queue, id = {data["song_id"]}")
 
-    song = utils.song_dict2class(music.songs[data["song_id"]])
+    song = music.songs[data["song_id"]]
 
     utils.put_tasks([Task(playqueue.add, [song])])
 
@@ -66,7 +58,7 @@ def play():
 def playfrom(index):
     i = utils.int_check(index)
     
-    if i is None or i >= len(playqueue) or i < 0:
+    if i >= len(playqueue) or i < 0:
         return jsonify({"error": "index must be int in range"}), 400
 
     utils.put_tasks([
@@ -90,7 +82,7 @@ def clear():
 @playlist_bp.route("/<index>", methods=["DELETE"])
 def delete(index):
     i = utils.int_check(index)
-    if i is None:
+    if i < 0:
         return jsonify({"error": "index must be int"}), 400
 
     utils.put_tasks([Task(playqueue.delete, [i])])

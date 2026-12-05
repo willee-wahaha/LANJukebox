@@ -31,7 +31,7 @@ id_to_albums: dict[str, dict[str, str]] = {}
     ...
 }"""
 
-songs: dict[str, dict[str, str | int]] = {}
+songs: dict[str, Song] = {}
 """{
     "id": {'id', 'title', 'file path', 'album', 'albumartist', 'artist', 'discnumber', 'tracknumber', 'duration', 'year'},
     ...
@@ -52,6 +52,12 @@ def get_album_id(album: str, albumartist: str) -> str | None:
         return list(id_to_albums.keys())[list(id_to_albums.values()).index(data)]
 
 
+def convert_songs(inp: dict[str, dict[str, str | int]]):
+    global songs
+    for key, val in inp.items():
+        songs[key] = utils.song_dict2class(val)
+
+
 def build_music_list(reload: bool = False) -> None:
     global albums_to_songs, id_to_albums, songs
 
@@ -63,8 +69,10 @@ def build_music_list(reload: bool = False) -> None:
 
     if not reload:
         albums_to_songs = rw_file.json_file_read('albums_to_songs.json')
-        songs = rw_file.json_file_read('songs.json')
         id_to_albums = rw_file.json_file_read('id_to_albums.json')
+
+        songs_dict = rw_file.json_file_read('songs.json')
+        convert_songs(songs_dict)
         if len(albums_to_songs) > 0 and len(songs) > 0 and len(id_to_albums) > 0:
             return
 
@@ -78,26 +86,31 @@ def build_music_list(reload: bool = False) -> None:
         if f.is_file() and f.suffix in config.SUPPORTED_EXTENSIONS
     ]
 
-    scan_music(musics)
+    songs_dict = scan_music(musics)
+    convert_songs(songs_dict)
 
     for album in id_to_albums.keys():
         # key: 1. discnumber -> 2. tracknumber
         albums_to_songs[album] = sorted(
             albums_to_songs[album],
-            key=lambda x: (songs[x]['discnumber'], songs[x]['tracknumber'])
+            key=lambda x: (
+                utils.int_check(songs[x].discnumber),
+                utils.int_check(songs[x].tracknumber)
+            )
         )
 
     rw_file.json_file_write('albums_to_songs.json', albums_to_songs)
-    rw_file.json_file_write('songs.json', songs)
+    rw_file.json_file_write('songs.json', songs_dict)
     rw_file.json_file_write('id_to_albums.json', id_to_albums)
 
     main_logger.info("Build Complete")
 
 
-def scan_music(musics: list[Path]) -> None:
+def scan_music(musics: list[Path]) -> dict[str, dict[str, str | int]]:
     """
     Scan input files' tags.
     """
+    songs_dict = {}
 
     main_logger.info("Scan musics...")
 
@@ -126,14 +139,8 @@ def scan_music(musics: list[Path]) -> None:
                 year = year.split('-')[0]
 
 
-        disknum = utils.int_check(
-            re.sub(r"\D", "?", audio.get("discnumber", ["0"])[0]).split("?")[0],
-            0
-        )
-        tracknum = utils.int_check(
-            re.sub(r"\D", "?", audio.get("tracknumber", ["0"])[0]).split("?")[0],
-            0
-        )
+        disknum = re.sub(r"\D", "?", audio.get("discnumber", ["0"])[0]).split("?")[0]
+        tracknum = re.sub(r"\D", "?", audio.get("tracknumber", ["0"])[0]).split("?")[0]
 
         duration = int(audio.info.length)
 
@@ -166,7 +173,7 @@ def scan_music(musics: list[Path]) -> None:
         }
 
         albums_to_songs[albumid].append(song_id)
-        songs[song_id] = song
+        songs_dict[song_id] = song
 
         if album == "Unknown":
             continue
@@ -200,7 +207,9 @@ def scan_music(musics: list[Path]) -> None:
                 has_thumb = True
 
         if has_thumb:
-            songs[song_id]['thumbnail'] = f"/api/covers/{albumid}"
+            songs_dict[song_id]['thumbnail'] = f"/api/covers/{albumid}"
+
+    return songs_dict
 
 
 def search(inp: str) -> list[dict]:
@@ -214,21 +223,13 @@ def search(inp: str) -> list[dict]:
         return results
     
     for song in songs.values():
-        ok1 = fuzz.partial_token_sort_ratio(inp, song["title"]) >= 90
-        ok2 = fuzz.partial_token_sort_ratio(inp, song["artist"]) >= 90
+        ok1 = fuzz.partial_token_sort_ratio(inp, song.title) >= 90
+        ok2 = fuzz.partial_token_sort_ratio(inp, song.artist) >= 90
 
         if ok1 or ok2:
-            results.append({
-            "id": song["id"],
-            "title": song["title"],
-            "artist": song["artist"],
-            "album": song["album"],
-            "album_id": song["albumid"],
-            "tracknumber": song["tracknumber"],
-            "discnumber": song["discnumber"],
-            "duration": song["duration"],
-            "priority": int(ok1)
-        })
+            song_d = utils.song_class2dict_samll(song)
+            song_d["priority"] = int(ok1)
+            results.append(song_d)
 
     results = sorted(results, key=lambda x: -x['priority'])
 
@@ -289,7 +290,6 @@ def search_youtube(inp: str) -> Song | None:
 
     base_url = str(r.get('url', ""))
     duration = utils.int_check(r.get('duration'), 0)
-    duration = duration if duration else 0
 
     thumbnail = r.get('thumbnails')
     thumbnail = next(iter(thumbnail), None) if thumbnail else None
