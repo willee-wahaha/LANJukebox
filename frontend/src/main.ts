@@ -449,6 +449,7 @@ async function searchYt(text: string): Promise<void> {
     if (text){
       await searchFromYt(text)
       await refreshQueue();
+      renderQueuePanel();
       showToast(t('msg.added'));
     }
     showToast(text);
