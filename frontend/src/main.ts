@@ -71,7 +71,7 @@ function renderShell(): void {
     SEARCH_ACTIVE: currentView === 'search' ? 'active' : '',
     QUEUE_ACTIVE: queueOpen ? 'active' : '',
     TITLE_KEY: titleKey, TITLE: esc(title),
-    QUEUE_PANEL: queueOpen ? renderQueuePanel() : '',
+    QUEUE_PANEL: queueOpen ? renderQueuePanelContent() : '',
     PLAYER_BAR: renderPlayerBar(),
   });
   bindShellEvents();
@@ -83,7 +83,7 @@ function renderShell(): void {
   });
 }
 
-function renderQueuePanel(): string {
+function renderQueuePanelContent(): string {
   const items = playlist.songs.length ? 
     playlist.songs.map((song, index) => `
     <div class="queue-row ${index === playlist.current_index ? 'is-current' : ''}">
@@ -102,6 +102,14 @@ function renderQueuePanel(): string {
       <small data-i18n="queue.hint">${esc(t('queue.hint'))}</small>
     </div>`;
   return tpl(queueTemplate, { PLAY_DISABLED: playlist.songs.length ? '' : 'disabled', CLEAR_DISABLED: playlist.songs.length ? '' : 'disabled', QUEUE_ITEMS: items });
+}
+
+function renderQueuePanel(): void {
+  const content = document.querySelector<HTMLDivElement>('.queue-panel')!;
+  if (!content) return;
+  content.innerHTML = renderQueuePanelContent();
+  bindQueuePanel(content);
+  translateDOM(content);
 }
 
 function renderPlayerBar(): string {
@@ -277,15 +285,10 @@ function bindShellEvents(): void {
     });
   });
   app.querySelectorAll<HTMLElement>('[data-action]').forEach(button => {
-    if (button.closest('.player-bar')) return;
+    if (button.closest('.player-bar') || button.closest('.queue-panel')) return;
     button.addEventListener('click', () => void handleAction(button.dataset.action!));
   });
-  app.querySelectorAll<HTMLElement>('[data-play-index]').forEach(button => {
-    button.addEventListener('click', () => void playFromIndex(Number(button.dataset.playIndex)));
-  });
-  app.querySelectorAll<HTMLElement>('[data-remove-queue]').forEach(button => {
-    button.addEventListener('click', () => void removeQueueItem(Number(button.dataset.removeQueue)));
-  });
+  bindQueuePanel(app.querySelector<HTMLElement>('.queue-panel'));
   bindPlayerControls(app.querySelector<HTMLElement>('.player-bar'));
 
 }
@@ -345,10 +348,6 @@ async function handleAction(action: string): Promise<void> {
           await addSongsToQueue(currentAlbumSongs);
           await playPlaylist();
           await refreshQueue();
-          if (queueOpen) {
-            renderShell();
-            renderCurrentPage();
-          }
 
           await refreshPlayer();
           showToast(t('msg.albumPlaying'));
@@ -357,10 +356,7 @@ async function handleAction(action: string): Promise<void> {
       case 'add-album':
         await addSongsToQueue(currentAlbumSongs);
         await refreshQueue();
-        if (queueOpen) {
-          renderShell();
-          renderCurrentPage();
-        }
+        renderQueuePanel();
         showToast(t('msg.albumAdded'));
         break;
       case 'play-queue':
@@ -371,8 +367,7 @@ async function handleAction(action: string): Promise<void> {
       case 'clear-queue':
         await clearPlaylist();
         await refreshQueue();
-        renderShell();
-        renderCurrentPage();
+        renderQueuePanel();
         break;
       case 'pause':
         await pausePlayer();
@@ -427,11 +422,8 @@ async function playSelectedSong(songId: string): Promise<void> {
     await playSong(songId);
     await refreshQueue();
     await refreshPlayer();
+    renderQueuePanel();
     showToast(t('msg.playing'));
-    if (queueOpen) {
-      renderShell();
-      renderCurrentPage();
-    }
   } catch (error) {
     showToast(errorMessage(error));
   }
@@ -441,11 +433,8 @@ async function addSongToQueue(songId: string): Promise<void> {
   try {
     await addToPlaylist(songId);
     await refreshQueue();
+    renderQueuePanel();
     showToast(t('msg.added'));
-    if (queueOpen) {
-      renderShell();
-      renderCurrentPage();
-    }
   } catch (error) {
     showToast(errorMessage(error));
   }
@@ -483,10 +472,7 @@ async function removeQueueItem(index: number): Promise<void> {
   try {
     await removeFromPlaylist(index);
     await refreshQueue();
-    renderShell();
-    if (currentView === 'home') renderHome();
-    else if (currentView === 'album') renderAlbumPage();
-    else void renderSearch();
+    renderQueuePanel();
   } catch (error) {
     showToast(errorMessage(error));
   }
@@ -508,11 +494,7 @@ async function refreshPlayer(): Promise<void> {
     if (prevIndex != playerStatus.index) {
       prevIndex = playerStatus.index;
       await refreshQueue();
-      
-      if (queueOpen) {
-        renderShell();
-        renderCurrentPage();
-      }
+      renderQueuePanel();
     }
 
     updatePlayerBar();
@@ -520,6 +502,20 @@ async function refreshPlayer(): Promise<void> {
   } catch (error) {
     console.warn('播放器狀態 API 尚未可用：', error);
   }
+}
+
+function bindQueuePanel(panel: HTMLElement | null): void {
+  if (!panel) return;
+  panel.querySelectorAll<HTMLElement>('[data-action]').forEach(button => {
+    if (button.closest('.player-bar')) return;
+    button.addEventListener('click', () => void handleAction(button.dataset.action!));
+  });
+  panel.querySelectorAll<HTMLElement>('[data-play-index]').forEach(button => {
+    button.addEventListener('click', () => void playFromIndex(Number(button.dataset.playIndex)));
+  });
+  panel.querySelectorAll<HTMLElement>('[data-remove-queue]').forEach(button => {
+    button.addEventListener('click', () => void removeQueueItem(Number(button.dataset.removeQueue)));
+  });
 }
 
 function bindPlayerControls(bar: HTMLElement | null): void {
