@@ -425,9 +425,13 @@ async function handleAction(action: string): Promise<void> {
 async function playSelectedSong(songId: string): Promise<void> {
   try {
     await playSong(songId);
-    await refreshPlayer();
+    await refreshQueue();
     await refreshPlayer();
     showToast(t('msg.playing'));
+    if (queueOpen) {
+      renderShell();
+      renderCurrentPage();
+    }
   } catch (error) {
     showToast(errorMessage(error));
   }
