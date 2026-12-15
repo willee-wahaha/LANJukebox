@@ -437,7 +437,10 @@ class AudioPlayer:
                 channels=self.channels
             )
 
+        pause = self.paused
         self.replay(sec=sec)
+        if pause:
+            self.pause()
 
         return True
 
