@@ -14,6 +14,7 @@
         {{TITLE}}
       </div>
       <div class="topbar-actions">
+        <button class="back-link" data-action="show-qrcode">QRcode</button>
         <div class="language-picker">
           <label for="language-select" data-i18n="language.label">語言</label>
           <select id="language-select" aria-label="Language">
@@ -28,4 +29,7 @@
   {{QUEUE_PANEL}}
   {{PLAYER_BAR}}
 </div>
+<dialog id="image-modal" class="modal">
+    {{IMAGE_MODAL}}
+</dialog>
 <div id="toast" class="toast" role="status"></div>

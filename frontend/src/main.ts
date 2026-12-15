@@ -7,7 +7,9 @@ import albumTemplate from './templates/album.html?raw';
 import searchTemplate from './templates/search.html?raw';
 import albumCardTemplate from './templates/album-card.html?raw';
 import songRowTemplate from './templates/song-row.html?raw';
+import imageModalTemplate from './templates/image-modal.html?raw'
 import { fillTemplate } from './utils/template';
+import { generateQRCode } from './utils/qrcode';
 import { t, getLang, getLocale, setLocale, translateDOM, type Locale } from './i18n/i18n';
 import { getAlbums, getAlbumSongs, refreshDatabase, setAlbumOrder } from './api/albums';
 import { searchSongs, searchFromYt } from './api/songs';
@@ -20,6 +22,7 @@ import {
   getPlaylist, addToPlaylist, playPlaylist, playPlaylistFrom, removeFromPlaylist,
   clearPlaylist,
 } from './api/playlist';
+import { getUrl } from './api/utils';
 import type { 
   Album, Song, PlayerStatus, PlaylistResponse, AudioDevice, RepeatMode ,
   AlbumSortKey, AlbumOrder,
@@ -73,14 +76,10 @@ function renderShell(): void {
     TITLE_KEY: titleKey, TITLE: esc(title),
     QUEUE_PANEL: queueOpen ? renderQueuePanelContent() : '',
     PLAYER_BAR: renderPlayerBar(),
+    IMAGE_MODAL: renderImageModalContent(),
   });
   bindShellEvents();
   translateDOM(app);
-  app.querySelector<HTMLSelectElement>('#language-select')?.addEventListener('change', event => {
-    setLocale((event.currentTarget as HTMLSelectElement).value as Locale);
-    renderShell();
-    renderCurrentPage();
-  });
 }
 
 function renderQueuePanelContent(): string {
@@ -101,7 +100,14 @@ function renderQueuePanelContent(): string {
       <p data-i18n="queue.empty">${esc(t('queue.empty'))}</p>
       <small data-i18n="queue.hint">${esc(t('queue.hint'))}</small>
     </div>`;
-  return tpl(queueTemplate, { PLAY_DISABLED: playlist.songs.length ? '' : 'disabled', CLEAR_DISABLED: playlist.songs.length ? '' : 'disabled', QUEUE_ITEMS: items });
+  return tpl(
+    queueTemplate,
+    { 
+      PLAY_DISABLED: playlist.songs.length ? '' : 'disabled',
+      CLEAR_DISABLED: playlist.songs.length ? '' : 'disabled',
+      QUEUE_ITEMS: items
+    }
+  );
 }
 
 function renderQueuePanel(): void {
@@ -168,6 +174,33 @@ function renderAlbumCard(album: Album): string {
       SONG_COUNT: String(album.song_count)
     }
   );
+}
+
+function renderImageModalContent(img: string = "", title: string = "", text: string = ""): string {
+  return tpl(
+    imageModalTemplate,
+    { 
+      TITLE: title,
+      IMAGE: img,
+      TEXT: text,
+    }
+  );
+}
+
+function renderImageModal(img: string): void {
+  const modal = document.querySelector<HTMLDialogElement>('#image-modal')!;
+  const modalContent = modal.querySelector<HTMLElement>('.modal-content')!;
+  modalContent.innerHTML = renderImageModalContent(img, "QRcode");
+  modal.showModal();
+
+  modal.querySelectorAll<HTMLElement>('close-modal').forEach(button => {
+    button.addEventListener('click', () => void modal.close());
+  });
+  modal.addEventListener('click', event => {
+    if (event.target === modal) {
+        modal.close();
+    }
+});
 }
 
 async function openAlbum(albumId: string): Promise<void> {
@@ -288,6 +321,11 @@ function bindShellEvents(): void {
     if (button.closest('.player-bar') || button.closest('.queue-panel')) return;
     button.addEventListener('click', () => void handleAction(button.dataset.action!));
   });
+  app.querySelector<HTMLSelectElement>('#language-select')?.addEventListener('change', event => {
+    setLocale((event.currentTarget as HTMLSelectElement).value as Locale);
+    renderShell();
+    renderCurrentPage();
+  });
   bindQueuePanel(app.querySelector<HTMLElement>('.queue-panel'));
   bindPlayerControls(app.querySelector<HTMLElement>('.player-bar'));
 
@@ -335,9 +373,7 @@ async function handleAction(action: string): Promise<void> {
         queueOpen = !queueOpen;
         await refreshQueue();
         renderShell();
-        if (currentView === 'home') renderHome();
-        else if (currentView === 'album') renderAlbumPage();
-        else void renderSearch();
+        renderCurrentPage();
         break;
       case 'back-home':
         router.navigate('/page');
@@ -410,6 +446,11 @@ async function handleAction(action: string): Promise<void> {
         albumOrder.way = way
         albums = await setAlbumOrder(albumOrder);
         renderHome();
+        break;
+      case 'show-qrcode':
+        const url = await getUrl();
+        const qrCode = await generateQRCode(url);
+        renderImageModal(qrCode);
         break;
     }
   } catch (error) {

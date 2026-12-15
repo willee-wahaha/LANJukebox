@@ -1,4 +1,5 @@
 import logging
+import socket
 
 from flask import Blueprint, jsonify, send_from_directory, abort, request
 
@@ -18,6 +19,21 @@ def health():
         "status": "ok",
         "message": "Music server is running"
     })
+
+
+@albums_bp.route("/url", methods=["GET"])
+def geturl():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    ip = None
+    try:
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+    finally:
+        s.close()
+
+    if ip is None:
+        abort(502)
+    return jsonify(f"http://{ip}:{config.PORT}")
 
 
 @albums_bp.route("/albums", methods=["GET"])
