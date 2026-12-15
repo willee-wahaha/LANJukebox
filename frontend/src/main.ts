@@ -129,7 +129,7 @@ function renderPlayerBar(): string {
     COVER: esc(coverUrl(current?.cover)), SONG_TITLE: esc(current?.title || t('player.noSong')),
     SONG_ARTIST: esc(current?.artist || t('player.chooseSong')),
     SHUFFLE_SELECTED: playerStatus.shuffle ? 'selected' : '', REPEAT_SELECTED: playerStatus.repeat !== 'off' ? 'selected' : '',
-    PLAY_ACTION: playerStatus.state === 'playing' ? 'pause' : 'resume', PLAY_ICON: playerStatus.state === 'playing' ? 'Ⅱ' : '▶',
+    PLAY_ACTION: playerStatus.state === 'playing' ? 'pause' : 'resume', PLAY_ICON: playerStatus.state === 'playing' ? '||' : '▶',
     REPEAT_ICON: playerStatus.repeat === 'one' ? '⟳1' : '⟳', POSITION: formatTime(position), DURATION: formatTime(duration),
     PROGRESS: String(duration ? position / duration * 100 : 0), QUEUE_SELECTED: queueOpen ? 'selected' : '',
     DEVICE_OPTIONS: deviceOptions, VOLUME: String(Math.round(playerStatus.volume)),
