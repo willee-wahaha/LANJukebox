@@ -25,14 +25,18 @@
         </div>
     </div>
     <div class="player-right">
-        <button class="icon-button {{QUEUE_SELECTED}}" data-action="toggle-queue" aria-label="Queue">☷</button>
-        <label class="device-picker" title="Audio output">
-            <span aria-hidden="true">▣</span>
-            <select data-control="device" aria-label="Audio output">
-                {{DEVICE_OPTIONS}}
-            </select>
-        </label>
-        <span class="volume-symbol">◖</span>
-        <input class="volume-slider" type="range" min="0" max="100" value="{{VOLUME}}" data-control="volume" aria-label="Volume" title="Volume">
+        <div class="player-right-group">
+            <button class="icon-button {{QUEUE_SELECTED}}" data-action="toggle-queue" aria-label="Queue">☷</button>
+            <label class="device-picker" title="Audio output">
+                <span aria-hidden="true">▣</span>
+                <select data-control="device" aria-label="Audio output">
+                    {{DEVICE_OPTIONS}}
+                </select>
+            </label>
+        </div>
+        <div class="player-right-group">
+            <span class="volume-symbol">◖</span>
+            <input class="volume-slider" type="range" min="0" max="100" value="{{VOLUME}}" data-control="volume" aria-label="Volume" title="Volume">
+        </div>
     </div>
 </footer>

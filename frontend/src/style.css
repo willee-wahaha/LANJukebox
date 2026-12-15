@@ -110,7 +110,8 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .progress-track { height: 5px; overflow: hidden; border-radius: 8px; background: #41434a; cursor: pointer; }
 .progress-track:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .progress-fill { height: 100%; border-radius: inherit; background: var(--accent); }
-.player-right { display: flex; align-items: center; justify-content: end; gap: 12px; }
+.player-right { display: flex; flex-direction: row; align-items: center; justify-content: end; gap: 12px; }
+.player-right-group { display: flex; }
 .icon-button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; }
 .icon-button:hover, .icon-button.selected { color: var(--accent); background: #ffffff0b; }
 .volume-symbol { color: var(--muted); }
@@ -169,9 +170,9 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   .main-area { margin-left: 190px; }
   .content { padding: 25px 24px 40px; }
   .player-bar { grid-template-columns: minmax(140px,1fr) minmax(230px,1.2fr) minmax(100px,.7fr); padding-inline: 16px; gap: 10px; }
-  .volume-slider { width: 65px; }
   .device-picker select { width: 105px; }
   .player-controls { gap: 12px; }
+  .player-right { flex-direction: column; }
 }
 
 @media (max-width: 650px) {
