@@ -11,7 +11,7 @@ import imageModalTemplate from './templates/image-modal.html?raw'
 import { fillTemplate } from './utils/template';
 import { generateQRCode } from './utils/qrcode';
 import { t, getLang, getLocale, setLocale, translateDOM, type Locale } from './i18n/i18n';
-import { getAlbums, getAlbumSongs, refreshDatabase, setAlbumOrder } from './api/albums';
+import { getAlbums, getAlbumSongs, refreshDatabase } from './api/albums';
 import { searchSongs, searchFromYt } from './api/songs';
 import {
   getPlayerStatus, playSong, pausePlayer, resumePlayer, stopPlayer,
@@ -144,7 +144,7 @@ function currentDurationFromQueue(): number {
 
 function renderHome(): void {
   const content = document.querySelector<HTMLDivElement>('#content')!;
-  const options = (['year', 'name', 'artist'] as AlbumSortKey[]).map(key => 
+  const options = (['year', 'name', 'albumartist'] as AlbumSortKey[]).map(key => 
     `<option value="${key}" ${albumOrder.key === key ? 'selected' : ''}>
       ${key === 'year' ? t("common.year") : 
           key === 'name' ? t("common.name") : t("common.artist")}
@@ -355,7 +355,7 @@ function bindContentEvents(): void {
     select.disabled = true;
     try {
       albumOrder.key = select.value as AlbumSortKey;
-      albums = await setAlbumOrder(albumOrder);
+      setAlbumOrder();
       renderHome();
     } catch (error) {
       showToast(errorMessage(error));
@@ -438,13 +438,14 @@ async function handleAction(action: string): Promise<void> {
         await refreshDatabase();
         albums = await getAlbums();
         albumOrder = { key: 'year', way: 'down'};
+        setAlbumOrder();
         await refreshPlayer();
         renderHome();
         break;
       case 'album-order-way':
         const way = albumOrder.way === "up" ? "down" : "up";
         albumOrder.way = way
-        albums = await setAlbumOrder(albumOrder);
+        setAlbumOrder();
         renderHome();
         break;
       case 'show-qrcode':
@@ -687,6 +688,34 @@ function renderCurrentPage(): void {
   else void renderSearch();
 }
 
+function setAlbumOrder(): void {
+  albums.sort((a, b) => {
+    const key: keyof Album = albumOrder.key;
+    const x = a[key];
+    const y = b[key];
+
+    if (x == null) return 1;
+    if (y == null) return -1;
+
+    let result: number;
+
+    if (typeof x === 'number' && typeof y === 'number') {
+      result = x - y;
+    }
+    else {
+      result = String(x).localeCompare(String(y));
+    }
+
+    result = albumOrder.way === "up" ? result : -result;
+
+    if (result === 0) {
+      result = String(a.name).localeCompare(b.name);
+    }
+
+    return result;
+  });
+}
+
 async function setupRouter() {
   // Route 1: HomePage
   router.addRoute('/page', async () => {
@@ -730,6 +759,7 @@ async function initialize(): Promise<void> {
   content.innerHTML = `<div class="loading-state">${esc(t('home.loading'))}</div>`;
   try {
     albums = await getAlbums();
+    setAlbumOrder();
     renderHome();
   } catch (error) {
     content.innerHTML = `

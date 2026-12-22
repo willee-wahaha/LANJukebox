@@ -64,7 +64,7 @@ export interface ApiError {
   message?: string;
 }
 
-export type AlbumSortKey = 'year' | 'name' | 'artist';
+export type AlbumSortKey = 'year' | 'name' | 'albumartist';
 export type AlbumSortWay = 'up' | 'down';
 export interface AlbumOrder {
   key: AlbumSortKey;

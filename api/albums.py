@@ -55,9 +55,6 @@ def get_all_albums():
             "cover": music.songs[album.songs[0]].thumbnail
         })
 
-    albums = sorted(albums, key=lambda x: (x['year'], x['name']))
-    albums.reverse()
-
     return jsonify(albums)
 
 
@@ -114,43 +111,3 @@ def rescan():
         abort(500)
 
     return jsonify({ "success": True })
-
-
-@albums_bp.route("/albums/order", methods=["POST"])
-def setorder():
-    data = request.get_json()
-
-    if data is None:
-        return jsonify({"error": "error"}), 400
-
-    if data.get("key", None) is None or data.get("way", None) is None:
-        return jsonify({"error": "error"}), 400
-
-    if data["key"] not in ('year', 'name', 'artist') or data["way"] not in ('up', 'down'):
-        return jsonify({"error": "error"}), 400
-
-    key = data["key"]
-    if key == 'artist':
-        key = "albumartist"
-
-    albums = []
-    
-    for album_id, album in music.albums.items():
-
-        if not album.songs:
-            continue
-
-        albums.append({
-            "id": album_id,
-            "name": album.name,
-            "albumartist": album.artist,
-            "song_count": album.count,
-            "year": music.songs[album.songs[0]].year,
-            "cover": music.songs[album.songs[0]].thumbnail
-        })
-
-    albums = sorted(albums, key=lambda x: (x[key], x['name']))
-    if data["way"] == 'down':
-        albums.reverse()
-
-    return jsonify(albums)
