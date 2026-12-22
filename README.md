@@ -87,3 +87,4 @@ On Windows, you can simply run by these scripts.
 - [Flask](https://flask.palletsprojects.com/)
 - [Vite](https://vite.dev/)
 - [sounddevice](https://python-sounddevice.readthedocs.io/)
+- [qrcode](https://github.com/soldair/node-qrcode)
