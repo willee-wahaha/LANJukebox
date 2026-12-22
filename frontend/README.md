@@ -27,6 +27,13 @@ Types are describe in `./src/types/index.ts`.
 
   Return cover image file.
 
+- GET `/api/url`
+  
+  Return
+  ```json
+  "http://{ip addr}:{PORT}"
+  ```
+
 ## Albums
 
 - GET `/api/albums`
@@ -65,18 +72,6 @@ Types are describe in `./src/types/index.ts`.
   ```
 
 - POST `/api/albums/refresh`
-- POST `/api/albums/order`
-
-  Body:
-  ```json
-  {
-    "key": "year",
-    "way": "up"
-  }
-  ```
-  `key`: `'year' | 'name' | 'artist'`, `way`: `'up' | 'down'`
-
-  Return `Album[]`.
 
 ## Player
 - POST `/api/player/play`

@@ -1,7 +1,7 @@
 import logging
 import socket
 
-from flask import Blueprint, jsonify, send_from_directory, abort, request
+from flask import Blueprint, jsonify, send_from_directory, abort
 
 import config
 from tools import music, utils
