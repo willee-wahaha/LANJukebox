@@ -694,12 +694,12 @@ function setAlbumOrder(): void {
     const x = a[key];
     const y = b[key];
 
-    if (x == null) return 1;
-    if (y == null) return -1;
-
     let result: number;
 
-    if (typeof x === 'number' && typeof y === 'number') {
+    if (x == null && y == null) result = 0;
+    else if (x == null) result = 1;
+    else if (y == null) result = -1;
+    else if (typeof x === 'number' && typeof y === 'number') {
       result = x - y;
     }
     else {

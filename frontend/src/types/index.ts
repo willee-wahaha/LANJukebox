@@ -2,7 +2,7 @@ export interface Album {
   id: string;
   name: string;
   albumartist: string;
-  year?: number | null;
+  year?: string | null;
   song_count: number;
   cover?: string | null;
 }
