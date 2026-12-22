@@ -18,7 +18,7 @@ def remove_invalid_chars(inp: str) -> str:
 
 def song_dict2class(s_dict: dict) -> Song:
     return Song(
-        id = s_dict["id"],
+        song_id = s_dict["id"],
         title = s_dict["title"],
         file_path = s_dict["file path"],
         album = s_dict["album"],
@@ -35,7 +35,7 @@ def song_dict2class(s_dict: dict) -> Song:
 
 def song_class2dict(s_class: Song) -> dict[str, str | int | None]:
     return {
-        'id': s_class.id,
+        'id': s_class.song_id,
         'title': s_class.title,
         'file path': s_class.file_path,
         'album': s_class.album,
@@ -52,7 +52,7 @@ def song_class2dict(s_class: Song) -> dict[str, str | int | None]:
 
 def song_class2dict_samll(s_class: Song) -> dict[str, str | int | None]:
     return {
-        "id": s_class.id,
+        "id": s_class.song_id,
         "title": s_class.title,
         "artist": s_class.artist,
         "album": s_class.album,

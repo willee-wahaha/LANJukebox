@@ -266,7 +266,7 @@ class AudioPlayer:
             self.position = int(sec * self.sample_rate / self.frame)
 
         file_path = song.file_path
-        if song.id == "yt" or song.duration > self.max_sec:
+        if song.song_id == "yt" or song.duration > self.max_sec:
             with self.lock:
                 self.mode = 1
             s = sec
@@ -280,7 +280,7 @@ class AudioPlayer:
         )
         self.decode_thread.start()
 
-        player_logger.info(f"Playing Song, id = {song.id}, sec = {sec}")
+        player_logger.info(f"Playing Song, id = {song.song_id}, sec = {sec}")
 
         self.stream = sd.OutputStream(
             samplerate=self.sample_rate,
@@ -295,7 +295,7 @@ class AudioPlayer:
     def play(self, song: Song) -> None:
         playqueue.add(song)
 
-        player_logger.info(f"Order Song, id = {song.id}")
+        player_logger.info(f"Order Song, id = {song.song_id}")
 
         with self.lock:
             if self.running:
@@ -461,7 +461,7 @@ class AudioPlayer:
             duration = 0
         else:
             song = {
-                "id": current_song.id,
+                "id": current_song.song_id,
                 "title": current_song.title,
                 "artist": current_song.artist,
                 "album": current_song.album,

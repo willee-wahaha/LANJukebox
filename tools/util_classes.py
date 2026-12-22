@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Song:
-    id: str
+    song_id: str
     title: str
     file_path: str
     album: str

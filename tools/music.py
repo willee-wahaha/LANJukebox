@@ -16,16 +16,7 @@ from tools import rw_file, utils
 main_logger = logging.getLogger('main')
 
 albums: dict[str, Album] = {}
-"""{
-    "album id": {'album name', 'albumartist', ['song id', ...]}
-    ...
-}"""
-
 songs: dict[str, Song] = {}
-"""{
-    "id": {'id', 'title', 'file path', 'album', 'albumartist', 'artist', 'discnumber', 'tracknumber', 'duration', 'year'},
-    ...
-}"""
 
 def get_album_id(name: str, albumartist: str, test_id: str | None = None) -> str | None:
     if name == "Unknown":
@@ -193,7 +184,7 @@ def scan_music(musics: list[Path]):
         count += 1
 
         song = Song(
-            id=song_id,
+            song_id=song_id,
             title=title,
             file_path=str(f),
             album=album,
@@ -330,7 +321,7 @@ def search_youtube(inp: str) -> Song | None:
     thumbnail = thumbnail['url'] if thumbnail else None
 
     return Song(
-        id="yt",
+        song_id="yt",
         title=str(r.get('title', "Unknown")),
         file_path=base_url,
         album="Unknown",
