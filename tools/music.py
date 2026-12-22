@@ -10,24 +10,14 @@ from mutagen.id3 import ID3
 from thefuzz import fuzz
 
 import config
-from tools.util_classes import Song
+from tools.util_classes import Song, Album
 from tools import rw_file, utils
 
 main_logger = logging.getLogger('main')
 
-
-albums_to_songs: dict[str, list[str]] = {}
+albums: dict[str, Album] = {}
 """{
-    "album id": [
-        'song id',
-        ...
-    ],
-    ...
-}"""
-
-id_to_albums: dict[str, dict[str, str]] = {}
-"""{
-    "album id": {'album name', 'albumartist'}
+    "album id": {'album name', 'albumartist', ['song id', ...]}
     ...
 }"""
 
@@ -37,48 +27,87 @@ songs: dict[str, Song] = {}
     ...
 }"""
 
-def get_album_id(album: str, albumartist: str) -> str | None:
-    data = {
-        'name': album,
-        'albumartist': albumartist
-    }
+def get_album_id(name: str, albumartist: str, test_id: str | None = None) -> str | None:
+    if name == "Unknown":
+        albumartist = "Unknown"
 
-    if album == "Unknown":
-        data['albumartist'] = "Unknown"
+    if test_id and test_id in albums.keys():
+        album = albums[test_id]
+        if album.name == name and album.artist == albumartist:
+            return test_id
 
-    if data not in id_to_albums.values():
-        return None
-    else:
-        return list(id_to_albums.keys())[list(id_to_albums.values()).index(data)]
+    for key, album in albums.items():
+        if album.name == name and album.artist == albumartist:
+            return key
+
+    return None
 
 
-def convert_songs(inp: dict[str, dict[str, str | int]]):
+def convert_songs2class(inp: dict[str, dict[str, str | int]]):
     global songs
     for key, val in inp.items():
         songs[key] = utils.song_dict2class(val)
 
 
+def convert_songs2dict() -> dict:
+    song_dict = {}
+    for key, song in songs.items():
+        song_dict[key] = utils.song_class2dict(song)
+
+    return song_dict
+
+
+def convert_albums2dict() -> dict:
+    output = {}
+    for key, album in albums.items():
+        output[key] = {
+            'name': album.name,
+            'albumartist': album.artist,
+            'songs': album.songs,
+            'count': album.count
+        }
+
+    return output
+
+
+def convert_albums2class(inp: dict):
+    global albums
+
+    for key, val in inp.items():
+        name = val.get("name", "Unknown")
+        artist = val.get("albumartist", "Unknown")
+        if name == "Unknown":
+            artist = "Unknown"
+        songs = val.get("songs", [])
+        count = val.get("count", 0)
+
+        albums[key] = Album(
+            name=name,
+            artist=artist,
+            songs=songs,
+            count=count
+        )
+
+
 def build_music_list(reload: bool = False) -> None:
-    global albums_to_songs, id_to_albums, songs
+    global songs, albums
 
     main_logger.info("Read music index...")
 
-    albums_to_songs.clear()
     songs.clear()
-    id_to_albums.clear()
+    albums.clear()
 
     if not reload:
-        albums_to_songs = rw_file.json_file_read('albums_to_songs.json')
-        id_to_albums = rw_file.json_file_read('id_to_albums.json')
-
+        albums_dict = rw_file.json_file_read('albums.json') 
+        convert_albums2class(albums_dict)
         songs_dict = rw_file.json_file_read('songs.json')
-        convert_songs(songs_dict)
-        if len(albums_to_songs) > 0 and len(songs) > 0 and len(id_to_albums) > 0:
+        convert_songs2class(songs_dict)
+        if len(albums) > 0 and len(songs) > 0:
             return
 
     main_logger.info("Music index not exist, start rebuilding...")
 
-    music_folder = []
+    music_folder: list[Path] = []
     for dir in config.MUSIC_DIR:
         music_folder += list(dir.glob('**/*.*'))
     musics = [
@@ -86,35 +115,37 @@ def build_music_list(reload: bool = False) -> None:
         if f.is_file() and f.suffix in config.SUPPORTED_EXTENSIONS
     ]
 
-    songs_dict = scan_music(musics)
-    convert_songs(songs_dict)
+    scan_music(musics)
 
-    for album in id_to_albums.keys():
+    for key in albums.keys():
         # key: 1. discnumber -> 2. tracknumber
-        albums_to_songs[album] = sorted(
-            albums_to_songs[album],
+        albums[key].songs = sorted(
+            albums[key].songs,
             key=lambda x: (
                 utils.int_check(songs[x].discnumber),
                 utils.int_check(songs[x].tracknumber)
             )
         )
 
-    rw_file.json_file_write('albums_to_songs.json', albums_to_songs)
+    albums_dict = convert_albums2dict()
+    songs_dict = convert_songs2dict()
+
+    rw_file.json_file_write('albums.json', albums_dict)
     rw_file.json_file_write('songs.json', songs_dict)
-    rw_file.json_file_write('id_to_albums.json', id_to_albums)
 
     main_logger.info("Build Complete")
 
 
-def scan_music(musics: list[Path]) -> dict[str, dict[str, str | int]]:
+def scan_music(musics: list[Path]):
     """
     Scan input files' tags.
     """
-    songs_dict = {}
+    global songs
 
     main_logger.info("Scan musics...")
 
     count = 0
+    albumid = None
 
     for f in musics:
         try:
@@ -144,36 +175,41 @@ def scan_music(musics: list[Path]) -> dict[str, dict[str, str | int]]:
 
         duration = int(audio.info.length)
 
-        albumid = get_album_id(album, album_artist)
+        albumid = get_album_id(
+            name=album,
+            albumartist=album_artist,
+            test_id=albumid
+        )
         if albumid is None:
-            albumid = f"{len(id_to_albums):09}"
-            id_to_albums[albumid] = {
-                'name': album,
-                'albumartist': album_artist
-            }
-
-            albums_to_songs[albumid] = []
+            albumid = f"{len(albums):09}"
+            albums[albumid] = Album(
+                name=album,
+                artist=album_artist,
+                songs=[],
+                count=0
+            )
 
         song_id = f"{count:09}"
         count += 1
 
-        song = {
-            'id': song_id,
-            'title': title,
-            'file path': str(f),
-            'album': album,
-            'albumid': albumid,
-            'albumartist': album_artist,
-            'artist': artist,
-            'discnumber': disknum,
-            'tracknumber': tracknum,
-            'duration': duration,
-            'year': year,
-            'thumbnail': None
-        }
+        song = Song(
+            id=song_id,
+            title=title,
+            file_path=str(f),
+            album=album,
+            albumid=albumid,
+            albumartist=album_artist,
+            artist=artist,
+            discnumber=disknum,
+            tracknumber=tracknum,
+            duration=duration,
+            year=year,
+            thumbnail=None
+        )
 
-        albums_to_songs[albumid].append(song_id)
-        songs_dict[song_id] = song
+        albums[albumid].songs.append(song_id)
+        albums[albumid].count += 1
+        songs[song_id] = song
 
         if album == "Unknown":
             continue
@@ -207,9 +243,7 @@ def scan_music(musics: list[Path]) -> dict[str, dict[str, str | int]]:
                 has_thumb = True
 
         if has_thumb:
-            songs_dict[song_id]['thumbnail'] = f"/api/covers/{albumid}"
-
-    return songs_dict
+            songs[song_id].thumbnail = f"/api/covers/{albumid}"
 
 
 def search(inp: str) -> list[dict]:

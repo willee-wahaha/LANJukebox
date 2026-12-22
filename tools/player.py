@@ -43,6 +43,7 @@ class AudioPlayer:
         self.device: int = device
         self.sample_rate: int = sample_rate
         self.channels: int = channels
+        self.frame: int = 0
         self.set_frame()
 
         self.decoder = AudioDecoder(

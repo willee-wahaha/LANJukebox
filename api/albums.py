@@ -41,18 +41,18 @@ def get_all_albums():
 
     albums = []
 
-    for album_id, album_songs in music.albums_to_songs.items():
+    for album_id, album in music.albums.items():
 
-        if not album_songs:
+        if not album.songs:
             continue
 
         albums.append({
             "id": album_id,
-            "name": music.id_to_albums[album_id]["name"],
-            "albumartist": music.songs[album_songs[0]].albumartist,
-            "song_count": len(album_songs),
-            "year": music.songs[album_songs[0]].year,
-            "cover": music.songs[album_songs[0]].thumbnail
+            "name": album.name,
+            "albumartist": album.artist,
+            "song_count": album.count,
+            "year": music.songs[album.songs[0]].year,
+            "cover": music.songs[album.songs[0]].thumbnail
         })
 
     albums = sorted(albums, key=lambda x: (x['year'], x['name']))
@@ -64,11 +64,11 @@ def get_all_albums():
 @albums_bp.route("/albums/<path:album_id>/songs", methods=["GET"])
 def get_songs(album_id):
 
-    if album_id not in music.id_to_albums.keys():
+    if album_id not in music.albums.keys():
         abort(404)
 
     album_songs = []
-    for s in music.albums_to_songs[album_id]:
+    for s in music.albums[album_id].songs:
         song = utils.song_class2dict_samll(music.songs[s])
         album_songs.append(song)
 
@@ -78,12 +78,12 @@ def get_songs(album_id):
 @albums_bp.route("/covers/<path:album_id>", methods=["GET"])
 def get_cover(album_id):
 
-    album = music.id_to_albums.get(album_id, None)
+    album = music.albums.get(album_id, None)
     if album is None:
         abort(404)
 
-    album_name = music.id_to_albums[album_id]["name"]
-    albumartist = music.id_to_albums[album_id]["albumartist"]
+    album_name = album.name
+    albumartist = album.artist
 
     inp = f"{utils.remove_invalid_chars(album_name + albumartist)}.jpg"
     cover_path = (config.DATA_STORE_DIR / '.thumbnail')
@@ -135,18 +135,18 @@ def setorder():
 
     albums = []
     
-    for album_id, album_songs in music.albums_to_songs.items():
+    for album_id, album in music.albums.items():
 
-        if not album_songs:
+        if not album.songs:
             continue
 
         albums.append({
             "id": album_id,
-            "name": music.id_to_albums[album_id]["name"],
-            "albumartist": music.songs[album_songs[0]].albumartist,
-            "song_count": len(album_songs),
-            "year": music.songs[album_songs[0]].year,
-            "cover": music.songs[album_songs[0]].thumbnail
+            "name": album.name,
+            "albumartist": album.artist,
+            "song_count": album.count,
+            "year": music.songs[album.songs[0]].year,
+            "cover": music.songs[album.songs[0]].thumbnail
         })
 
     albums = sorted(albums, key=lambda x: (x[key], x['name']))
