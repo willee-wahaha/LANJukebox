@@ -28,6 +28,7 @@ def song_dict2class(s_dict: dict) -> Song:
         discnumber = s_dict["discnumber"],
         tracknumber = s_dict["tracknumber"],
         duration = s_dict["duration"],
+        channels = s_dict["channels"],
         year = s_dict["year"],
         thumbnail = s_dict["thumbnail"],
     )
@@ -45,6 +46,7 @@ def song_class2dict(s_class: Song) -> dict[str, str | int | None]:
         'discnumber': s_class.discnumber,
         'tracknumber': s_class.tracknumber,
         'duration': s_class.duration,
+        'channels': s_class.channels,
         'year': s_class.year,
         'thumbnail': s_class.thumbnail
     }

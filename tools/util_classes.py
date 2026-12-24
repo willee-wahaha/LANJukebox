@@ -14,6 +14,7 @@ class Song:
     discnumber: str
     tracknumber: str
     duration: int
+    channels: int
     year: str
     thumbnail: str | None
 

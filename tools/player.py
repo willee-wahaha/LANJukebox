@@ -25,7 +25,7 @@ def get_devices():
                 max_output_channels=all_devices[d]["max_output_channels"],
                 api=api["name"]
             )
-            for d in api["devices"] if all_devices[d]["max_input_channels"] == 0
+            for d in api["devices"] if all_devices[d]["max_output_channels"] > 0
         })
 get_devices()
 
@@ -107,6 +107,7 @@ class AudioPlayer:
                 self.mode = 0
                 self._audio_list = datas
                 self.eof = True
+            self.decoder.close()
             return
 
         self._audio_list = []
@@ -273,6 +274,10 @@ class AudioPlayer:
         else:
             s = 0
 
+        channels = min(self.channels, song.channels)
+        if channels != self.decoder.channels:
+            self.decoder = AudioDecoder(self.sample_rate, channels)
+
         self.decoder.start(file_path, s)
         self.decode_thread = threading.Thread(
             target=self._decode_worker,
@@ -284,7 +289,7 @@ class AudioPlayer:
 
         self.stream = sd.OutputStream(
             samplerate=self.sample_rate,
-            channels=self.channels,
+            channels=channels,
             dtype="float32",
             blocksize=self.frame,
             device=self.device,

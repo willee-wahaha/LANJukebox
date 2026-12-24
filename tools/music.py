@@ -165,6 +165,7 @@ def scan_music(musics: list[Path]):
         tracknum = re.sub(r"\D", "?", audio.get("tracknumber", ["0"])[0]).split("?")[0]
 
         duration = int(audio.info.length)
+        channels = int(audio.info.channels)
 
         albumid = get_album_id(
             name=album,
@@ -194,6 +195,7 @@ def scan_music(musics: list[Path]):
             discnumber=disknum,
             tracknumber=tracknum,
             duration=duration,
+            channels=channels,
             year=year,
             thumbnail=None
         )
@@ -315,6 +317,7 @@ def search_youtube(inp: str) -> Song | None:
 
     base_url = str(r.get('url', ""))
     duration = utils.int_check(r.get('duration'), 0)
+    channels = utils.int_check(r.get('audio_channels'), 1)
 
     thumbnail = r.get('thumbnails')
     thumbnail = next(iter(thumbnail), None) if thumbnail else None
@@ -331,6 +334,7 @@ def search_youtube(inp: str) -> Song | None:
         discnumber="Unkown",
         tracknumber="Unkown",
         duration=duration,
+        channels=channels,
         year="Unkown",
         thumbnail=thumbnail
     )

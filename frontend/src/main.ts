@@ -200,7 +200,7 @@ function renderImageModal(img: string): void {
     if (event.target === modal) {
         modal.close();
     }
-});
+  });
 }
 
 async function openAlbum(albumId: string): Promise<void> {
