@@ -60,6 +60,15 @@ On Windows, you can simply run by these scripts.
 ./run.ps1 
 ```
 
+On Linux, you can simply run by these scripts.
+```
+# install dependecies
+./install.bat
+
+# run server
+./run.bat
+```
+
 ## Set .env
   A `.env` file will be created if program can't find it.
   

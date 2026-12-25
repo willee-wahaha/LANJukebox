@@ -14,4 +14,4 @@ sounddevice==0.5.6
 thefuzz==0.22.1
 waitress==3.0.2
 Werkzeug==3.1.9
-yt-dlp==2026.10.26
+yt-dlp
