@@ -1,13 +1,13 @@
 # LANJukebox
 A personal music player built with Python Flask and Vite + TypeScript.
 
-The application runs on a computer and provides a web-based interface for playing music.
+The application runs on a computer or phone and provides a web-based interface for playing music.
 
 You can contol the player from other devices over local network!
 
 ## Requirements
 
-- Python 3.14+
+- Python 3.13+
 - Node.js 24
 - FFmpeg
 
@@ -63,10 +63,10 @@ On Windows, you can simply run by these scripts.
 On Linux, you can simply run by these scripts.
 ```
 # install dependecies
-./install.bat
+./install.sh
 
 # run server
-./run.bat
+./run.sh
 ```
 
 ## Set .env
