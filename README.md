@@ -82,7 +82,7 @@ On Linux, you can simply run by these scripts.
     e.g. `MUSIC_DIR=D:/music1?D:/music2`
 
   - `DATA_STORE_DIR`: `./Data`
-  - `COOKIE_PAT`: `./Data/coockie`
+  - `COOKIE_PATH`: `./Data/coockie`
   - `FFMPEG_PATH`: `ffmpeg`
 
     If ffmpeg is in your PATH, you can also leave this blank.
