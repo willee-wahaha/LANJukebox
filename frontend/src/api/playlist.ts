@@ -1,28 +1,28 @@
 import { apiRequest, jsonBody } from './client';
-import type { PlaylistResponse } from '../types';
+import type { PlayqueueResponse } from '../types';
 
-export const getPlaylist = () => apiRequest<PlaylistResponse>('/playlist');
+export const getPlayqueue = () => apiRequest<PlayqueueResponse>('/playqueue');
 
-export const addToPlaylist = (songId: string) =>
-  apiRequest<{ success: boolean }>('/playlist', {
+export const addToPlayqueue = (songId: string) =>
+  apiRequest<{ success: boolean }>('/playqueue', {
     method: 'POST',
     body: jsonBody({ song_id: songId }),
   });
 
-export const playPlaylist = () =>
-  apiRequest<{ success: boolean }>('/playlist/play', { method: 'POST' });
+export const playPlayqueue = () =>
+  apiRequest<{ success: boolean }>('/playqueue/play', { method: 'POST' });
 
-export const playPlaylistFrom = (index: number) =>
-  apiRequest<void>(`/playlist/play/${index}`, { method: 'POST' });
+export const playPlayqueueFrom = (index: number) =>
+  apiRequest<void>(`/playqueue/play/${index}`, { method: 'POST' });
 
-export const removeFromPlaylist = (index: number) =>
-  apiRequest<void>(`/playlist/${index}`, { method: 'DELETE' });
+export const removeFromPlayqueue = (index: number) =>
+  apiRequest<void>(`/playqueue/${index}`, { method: 'DELETE' });
 
-export const clearPlaylist = () =>
-  apiRequest<void>('/playlist', { method: 'DELETE' });
+export const clearPlayqueue = () =>
+  apiRequest<void>('/playqueue', { method: 'DELETE' });
 
-export const reorderPlaylist = (order: string[]) =>
-  apiRequest<{ success: boolean }>('/playlist/reorder', {
+export const reorderPlayqueue = (order: string[]) =>
+  apiRequest<{ success: boolean }>('/playqueue/reorder', {
     method: 'PUT',
     body: jsonBody({ order }),
   });

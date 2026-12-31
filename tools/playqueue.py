@@ -82,7 +82,7 @@ class PlayQueue:
 
         return True
 
-    def get_playlist(self) -> tuple[int ,list[Song]]:
+    def get_playqueue(self) -> tuple[int ,list[Song]]:
         with self.lock:
             pos = self.pos
 

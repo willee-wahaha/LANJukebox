@@ -3,7 +3,7 @@ import logging
 from flask import Flask
 
 import config
-from api import albums, player, playlist, songs, webpage
+from api import albums, player, playqueue, songs, webpage
 from tools import music
 
 
@@ -24,7 +24,7 @@ def create_app() -> Flask:
     # 註冊 API
     app.register_blueprint(albums.albums_bp)
     app.register_blueprint(player.player_bp)
-    app.register_blueprint(playlist.playlist_bp)
+    app.register_blueprint(playqueue.playqueue_bp)
     app.register_blueprint(songs.songs_bp)
     app.register_blueprint(webpage.page_bp)
 

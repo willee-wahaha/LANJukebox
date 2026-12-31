@@ -19,12 +19,12 @@ import {
   getAudioDevices, setAudioDevice,
 } from './api/player';
 import {
-  getPlaylist, addToPlaylist, playPlaylist, playPlaylistFrom, removeFromPlaylist,
-  clearPlaylist,
+  getPlayqueue, addToPlayqueue, playPlayqueue, playPlayqueueFrom, removeFromPlayqueue,
+  clearPlayqueue,
 } from './api/playlist';
 import { getUrl } from './api/utils';
 import type { 
-  Album, Song, PlayerStatus, PlaylistResponse, AudioDevice, RepeatMode ,
+  Album, Song, PlayerStatus, PlayqueueResponse, AudioDevice, RepeatMode ,
   AlbumSortKey, AlbumOrder,
 } from './types';
 import { Router } from './pages/router';
@@ -40,7 +40,7 @@ let albumOrder: AlbumOrder = { key: 'year', way: 'down'};
 let currentView: View = 'home';
 let currentAlbum: Album | null = null;
 let currentAlbumSongs: Song[] = [];
-let playlist: PlaylistResponse = { current_index: -1, songs: [] };
+let playqueue: PlayqueueResponse = { current_index: -1, songs: [] };
 let playerStatus: PlayerStatus = {
   state: 'stopped', current_song: null, position: 0, duration: 0,
   volume: 70, shuffle: false, repeat: 'off', index: 0,
@@ -83,9 +83,9 @@ function renderShell(): void {
 }
 
 function renderQueuePanelContent(): string {
-  const items = playlist.songs.length ? 
-    playlist.songs.map((song, index) => `
-    <div class="queue-row ${index === playlist.current_index ? 'is-current' : ''}">
+  const items = playqueue.songs.length ? 
+    playqueue.songs.map((song, index) => `
+    <div class="queue-row ${index === playqueue.current_index ? 'is-current' : ''}">
       <button class="queue-song" data-play-index="${index}">
         <img src="${esc(coverUrl(song.cover))}" alt="">
         <span class="queue-song-info">
@@ -103,8 +103,8 @@ function renderQueuePanelContent(): string {
   return tpl(
     queueTemplate,
     { 
-      PLAY_DISABLED: playlist.songs.length ? '' : 'disabled',
-      CLEAR_DISABLED: playlist.songs.length ? '' : 'disabled',
+      PLAY_DISABLED: playqueue.songs.length ? '' : 'disabled',
+      CLEAR_DISABLED: playqueue.songs.length ? '' : 'disabled',
       QUEUE_ITEMS: items
     }
   );
@@ -139,7 +139,7 @@ function renderPlayerBar(): string {
 function currentDurationFromQueue(): number {
   const current = playerStatus.current_song;
   if (!current) return 0;
-  return playlist.songs.find(song => song.id === current.id)?.duration ?? 0;
+  return playqueue.songs.find(song => song.id === current.id)?.duration ?? 0;
 }
 
 function renderHome(): void {
@@ -380,9 +380,9 @@ async function handleAction(action: string): Promise<void> {
         break;
       case 'play-album':
         if (currentAlbumSongs.length) {
-          await clearPlaylist()
+          await clearPlayqueue()
           await addSongsToQueue(currentAlbumSongs);
-          await playPlaylist();
+          await playPlayqueue();
           await refreshQueue();
 
           await refreshPlayer();
@@ -396,12 +396,12 @@ async function handleAction(action: string): Promise<void> {
         showToast(t('msg.albumAdded'));
         break;
       case 'play-queue':
-        await playPlaylist();
+        await playPlayqueue();
         await refreshPlayer();
         showToast(t('msg.queuePlaying'));
         break;
       case 'clear-queue':
-        await clearPlaylist();
+        await clearPlayqueue();
         await refreshQueue();
         renderQueuePanel();
         break;
@@ -411,7 +411,7 @@ async function handleAction(action: string): Promise<void> {
         break;
       case 'resume':
         if (playerStatus.current_song) await resumePlayer();
-        else if (playlist.songs.length) await playPlaylist();
+        else if (playqueue.songs.length) await playPlayqueue();
         await refreshPlayer();
         break;
       case 'stop':
@@ -473,7 +473,7 @@ async function playSelectedSong(songId: string): Promise<void> {
 
 async function addSongToQueue(songId: string): Promise<void> {
   try {
-    await addToPlaylist(songId);
+    await addToPlayqueue(songId);
     await refreshQueue();
     renderQueuePanel();
     showToast(t('msg.added'));
@@ -483,7 +483,7 @@ async function addSongToQueue(songId: string): Promise<void> {
 }
 
 async function addSongsToQueue(songs: Song[]): Promise<void> {
-  for (const song of songs) await addToPlaylist(song.id);
+  for (const song of songs) await addToPlayqueue(song.id);
 }
 
 async function searchYt(text: string): Promise<void> {
@@ -503,7 +503,7 @@ async function searchYt(text: string): Promise<void> {
 
 async function playFromIndex(index: number): Promise<void> {
   try {
-    await playPlaylistFrom(index);
+    await playPlayqueueFrom(index);
     await refreshPlayer();
     showToast(t('msg.playing'));
   } catch (error) {
@@ -513,7 +513,7 @@ async function playFromIndex(index: number): Promise<void> {
 
 async function removeQueueItem(index: number): Promise<void> {
   try {
-    await removeFromPlaylist(index);
+    await removeFromPlayqueue(index);
     await refreshQueue();
     renderQueuePanel();
   } catch (error) {
@@ -523,7 +523,7 @@ async function removeQueueItem(index: number): Promise<void> {
 
 async function refreshQueue(): Promise<void> {
   try {
-    playlist = await getPlaylist();
+    playqueue = await getPlayqueue();
   } catch (error) {
     // Queue API may not have been implemented yet.
     console.warn('播放佇列 API 尚未可用：', error);

@@ -54,7 +54,7 @@ export interface PlayerStatus {
   output_device?: { id: string; name: string } | null;
 }
 
-export interface PlaylistResponse {
+export interface PlayqueueResponse {
   current_index: number;
   songs: Song[];
 }
